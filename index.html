@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas Tunisie · Les 24 gouvernorats</title>
+  <meta name="description" content="Atlas interactif des 24 gouvernorats de Tunisie : carte cliquable, population, superficie, densité, chefs-lieux et sites remarquables.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23c8102e'/><circle cx='50' cy='50' r='24' fill='white'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="entete">
+    <div class="titre">
+      <h1>Atlas <span>Tunisie</span></h1>
+      <p class="sous-titre">Les 24 gouvernorats, d'un clic · <span lang="ar" dir="rtl">أطلس تونس</span></p>
+    </div>
+    <nav class="onglets" role="tablist" aria-label="Vues">
+      <button role="tab" data-vue="carte" aria-selected="true">Carte</button>
+      <button role="tab" data-vue="tableau" aria-selected="false">Tableau</button>
+      <button role="tab" data-vue="quiz" aria-selected="false">Quiz</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="vue" id="vue-carte">
+      <div class="outils">
+        <label class="recherche">
+          <span class="visually-hidden">Rechercher un gouvernorat</span>
+          <input type="search" id="recherche" placeholder="Rechercher un gouvernorat, une ville, un site…" list="liste-noms" autocomplete="off">
+          <datalist id="liste-noms"></datalist>
+        </label>
+        <label class="coloration">Colorer par
+          <select id="mode-couleur">
+            <option value="region">Région</option>
+            <option value="population">Population</option>
+            <option value="densite">Densité</option>
+            <option value="superficie">Superficie</option>
+          </select>
+        </label>
+      </div>
+      <div class="disposition">
+        <div class="carte-cadre">
+          <svg id="carte" role="img" aria-label="Carte des gouvernorats de Tunisie"></svg>
+          <div id="infobulle" class="infobulle" hidden></div>
+          <div id="legende" class="legende"></div>
+        </div>
+        <aside id="fiche" class="fiche" aria-live="polite"></aside>
+      </div>
+    </section>
+
+    <section class="vue" id="vue-tableau" hidden>
+      <div class="tableau-cadre">
+        <table id="tableau">
+          <thead>
+            <tr>
+              <th data-cle="nom">Gouvernorat</th>
+              <th data-cle="chefLieu">Chef-lieu</th>
+              <th data-cle="region">Région</th>
+              <th data-cle="population" class="num">Population (2014)</th>
+              <th data-cle="superficie" class="num">Superficie (km²)</th>
+              <th data-cle="densite" class="num">Densité (hab./km²)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section class="vue" id="vue-quiz" hidden>
+      <div class="disposition">
+        <div class="carte-cadre">
+          <svg id="carte-quiz" role="img" aria-label="Carte du quiz"></svg>
+        </div>
+        <aside class="fiche quiz-panneau">
+          <h2>Quiz des gouvernorats</h2>
+          <p>Cliquez sur la carte le gouvernorat demandé. Dix questions par partie.</p>
+          <p class="question" id="quiz-question"></p>
+          <p class="retour" id="quiz-retour" aria-live="polite"></p>
+          <p class="score" id="quiz-score"></p>
+          <button id="quiz-rejouer" class="bouton">Nouvelle partie</button>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <p>Population : recensement 2014 (INS). Limites : <a href="https://www.geoboundaries.org" rel="noopener">geoBoundaries</a> (CC BY 4.0). Projet <a href="https://github.com/moulahoumrabie147-ops/Atlas" rel="noopener">Atlas Tunisie</a>.</p>
+  </footer>
+
+  <script src="data/tunisie-geo.js"></script>
+  <script src="data/gouvernorats.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

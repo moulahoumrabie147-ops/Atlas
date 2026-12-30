@@ -26,6 +26,7 @@
     <nav class="links">
       <a href="#commandes" data-t="myOrders">Mes commandes</a>
       <a href="#vendre" data-t="sell">Vendre sur Atlas</a>
+      <a class="keep" href="#compte" id="accLink">Se connecter</a>
       <button class="langbtn" id="langBtn" type="button" data-t="switchTo" data-t-aria="switchLabel">عربي</button>
       <a class="cartlink" href="#panier" data-t-aria="cart">
         <svg viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>
@@ -42,7 +43,7 @@
   <div class="cols">
     <div><h3>Atlas</h3><p data-t="footAbout"></p></div>
     <div><h3 data-t="buy"></h3><a href="#accueil" data-t="allCats"></a><a href="#promos" data-t="promos"></a><a href="#commandes" data-t="track"></a></div>
-    <div><h3 data-t="sell"></h3><a href="#vendre" data-t="openShop"></a><a href="#vendre" data-t="fees"></a></div>
+    <div><h3 data-t="sell"></h3><a href="vendeur/" data-t="openShop"></a><a href="#vendre" data-t="fees"></a></div>
     <div><h3 data-t="help"></h3><a href="#aide" data-t="shipRet"></a><a href="#aide" data-t="payment"></a><a href="#aide" data-t="contact"></a></div>
   </div>
   <p class="note" data-t="demo"></p>
@@ -50,6 +51,9 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="js/vendor/supabase-2.119.2.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
 <script src="js/data.js"></script>
 <script src="js/data-ar.js"></script>
 <script src="js/app.js"></script>

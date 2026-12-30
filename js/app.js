@@ -1,5 +1,6 @@
 {
-const D = window.ATLAS, AR = window.ATLAS_AR;
+const D = window.ATLAS, AR = window.ATLAS_AR, db = window.atlasDb;
+let online = false, loaded = false, session = null, profile = null;
 const $ = s => document.querySelector(s);
 const view = $('#view');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,7 +31,7 @@ const T = {
     outOf5: r => `${r} sur 5`, save: a => `Vous économisez ${a}`, specs: 'Caractéristiques', deliverTo: 'Livrer à', chooseGouv: 'Choisir le gouvernorat',
     etaPick: 'Choisissez votre gouvernorat pour voir le délai', eta: (d, g) => `Livraison ${d} à ${g}`, tomorrow: 'demain', later: 'sous 48 à 72 h',
     low: n => `Plus que ${n} en stock`, inStock: 'En stock', qty: 'Quantité', buyNow: 'Acheter maintenant',
-    soldBy: (s, c, r) => `Vendu par <b>${s}</b> (${c}), note vendeur ${r}/5. Paiement à la livraison, retour sous 7 jours.`, seller: s => 'Vendu par ' + s,
+    soldBy: (s, c, r) => `Vendu par <b>${s}</b> (${c}), ${r ? `note vendeur ${r}/5` : 'nouveau vendeur'}. Paiement à la livraison, retour sous 7 jours.`, seller: s => 'Vendu par ' + s,
     same: 'Dans la même catégorie', freeOk: 'La livraison est offerte pour cette commande.', freeLeft: a => `Plus que <b>${a}</b> pour la livraison gratuite.`,
     summary: 'Récapitulatif', subtotal: 'Sous-total', shipping: 'Livraison', free: 'Gratuite', total: 'Total',
     emptyCart: 'Votre panier est vide', emptyCartP: 'Parcourez les catégories et ajoutez vos coups de cœur.', startShop: 'Commencer mes achats',
@@ -53,7 +54,16 @@ const T = {
     footAbout: 'La marketplace tunisienne. Des vendeurs de tout le pays, une livraison dans les 24 gouvernorats et le paiement à la livraison.',
     buy: 'Acheter', allCats: 'Toutes les catégories', track: 'Suivre mes commandes', openShop: 'Ouvrir une boutique', fees: 'Commissions et frais',
     shipRet: 'Livraison et retours', contact: 'Nous contacter', demo: 'Version de démonstration : les produits, vendeurs et avis sont des exemples. © 2026 Atlas.',
-    title: 'Atlas, la marketplace tunisienne', sep: '›', cur: 'DT'
+    title: 'Atlas, la marketplace tunisienne', sep: '›', cur: 'DT',
+    account: 'Mon compte', login: 'Se connecter', signup: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', pwHint: '6 caractères minimum',
+    logout: 'Se déconnecter', hello: n => `Bonjour ${n}`, sellerSpace: 'Mon espace vendeur', adminSpace: 'Administration', noAccount: 'Pas encore de compte ?', haveAccount: 'Déjà un compte ?',
+    checkEmail: 'Compte créé. Ouvrez le lien reçu par e-mail pour le confirmer, puis connectez-vous.', loggedIn: 'Vous êtes connecté.',
+    accountWhy: 'Un compte garde vos adresses et toutes vos commandes, sur tous vos appareils. Vous pouvez aussi commander sans compte.',
+    offline: 'Le compte client nécessite la connexion au serveur Atlas.', roleLabel: { client: 'Client', seller: 'Vendeur', admin: 'Administrateur' },
+    st: { new: 'Nouvelle', preparing: 'En préparation', shipped: 'Expédiée', delivered: 'Livrée', cancelled: 'Annulée' },
+    demoBanner: "Mode démonstration : le serveur Atlas n'est pas joignable. Le catalogue est un exemple et les commandes restent sur cet appareil.",
+    loadingOrders: 'Chargement de vos commandes…', newSeller: 'nouveau vendeur', newProduct: 'Nouveau', sending: 'Envoi…',
+    openSeller: 'Ouvrir mon espace vendeur', sellCta: 'Créez votre compte vendeur, décrivez votre boutique et commencez à vendre dès sa validation par Atlas.'
   },
   ar: {
     home: 'الرئيسية', all: 'الكل', searchPh: 'ابحث عن منتوج، علامة تجارية، جهة…', searchBtn: 'ابحث', cat: 'الصنف',
@@ -70,7 +80,7 @@ const T = {
     outOf5: r => `${r} من 5`, save: a => `توفّر ${a}`, specs: 'المواصفات', deliverTo: 'التوصيل إلى', chooseGouv: 'اختر الولاية',
     etaPick: 'اختر ولايتك لمعرفة مدة التوصيل', eta: (d, g) => `التوصيل ${d} إلى ${g}`, tomorrow: 'غدا', later: 'خلال 48 إلى 72 ساعة',
     low: n => `بقي ${n} فقط في المخزون`, inStock: 'متوفر', qty: 'الكمية', buyNow: 'اشترِ الآن',
-    soldBy: (s, c, r) => `يبيعه <b>${s}</b> (${c})، تقييم البائع ${r}/5. الدفع عند الاستلام والإرجاع خلال 7 أيام.`, seller: s => 'يبيعه ' + s,
+    soldBy: (s, c, r) => `يبيعه <b>${s}</b> (${c})، ${r ? `تقييم البائع ${r}/5` : 'بائع جديد'}. الدفع عند الاستلام والإرجاع خلال 7 أيام.`, seller: s => 'يبيعه ' + s,
     same: 'من نفس الصنف', freeOk: 'التوصيل مجاني لهذا الطلب.', freeLeft: a => `بقي <b>${a}</b> للحصول على توصيل مجاني.`,
     summary: 'ملخص الطلب', subtotal: 'المجموع الفرعي', shipping: 'التوصيل', free: 'مجاني', total: 'المجموع',
     emptyCart: 'سلتك فارغة', emptyCartP: 'تصفح الأصناف وأضف ما يعجبك.', startShop: 'ابدأ التسوق',
@@ -93,15 +103,48 @@ const T = {
     footAbout: 'السوق الإلكترونية التونسية. بائعون من كل البلاد، توصيل إلى 24 ولاية والدفع عند الاستلام.',
     buy: 'الشراء', allCats: 'كل الأصناف', track: 'تتبع طلباتي', openShop: 'افتح متجرا', fees: 'العمولات والمصاريف',
     shipRet: 'التوصيل والإرجاع', contact: 'اتصل بنا', demo: 'نسخة تجريبية: المنتوجات والبائعون والتقييمات أمثلة فقط. © 2026 أطلس.',
-    title: 'أطلس، السوق الإلكترونية التونسية', sep: '‹', cur: 'د.ت'
+    title: 'أطلس، السوق الإلكترونية التونسية', sep: '‹', cur: 'د.ت',
+    account: 'حسابي', login: 'تسجيل الدخول', signup: 'إنشاء حساب', email: 'البريد الإلكتروني', password: 'كلمة السر', pwHint: '6 أحرف على الأقل',
+    logout: 'تسجيل الخروج', hello: n => `مرحبا ${n}`, sellerSpace: 'فضاء البائع', adminSpace: 'الإدارة', noAccount: 'ليس لديك حساب؟', haveAccount: 'لديك حساب؟',
+    checkEmail: 'تم إنشاء الحساب. افتح الرابط الذي وصلك في البريد الإلكتروني لتأكيده، ثم سجّل الدخول.', loggedIn: 'أنت متصل.',
+    accountWhy: 'يحفظ الحساب عناوينك وكل طلباتك على كل أجهزتك. يمكنك أيضا الطلب دون حساب.',
+    offline: 'حساب الحريف يتطلب الاتصال بخادم أطلس.', roleLabel: { client: 'حريف', seller: 'بائع', admin: 'مشرف' },
+    st: { new: 'جديدة', preparing: 'قيد التحضير', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغاة' },
+    demoBanner: 'نسخة تجريبية: خادم أطلس غير متاح. المنتوجات أمثلة والطلبات تبقى على هذا الجهاز.',
+    loadingOrders: 'جارٍ تحميل طلباتك…', newSeller: 'بائع جديد', newProduct: 'جديد', sending: 'جارٍ الإرسال…',
+    openSeller: 'افتح فضاء البائع', sellCta: 'أنشئ حساب بائع، عرّف بمتجرك وابدأ البيع بعد موافقة أطلس.'
   }
 };
 const t = (k, ...a) => { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 const isAr = () => lang === 'ar';
-const pName = p => isAr() ? AR.products[p.id][0] : p.name;
-const pDesc = p => isAr() ? AR.products[p.id][1] : p.desc;
-const pSpecs = p => isAr() ? AR.products[p.id][2] : p.specs;
-const cName = c => isAr() ? AR.categories[c.id] : c.name;
+const pName = p => isAr() ? p.nameAr || p.name : p.name;
+const pDesc = p => isAr() ? p.descAr || p.desc : p.desc;
+const pSpecs = p => isAr() ? (p.specsAr?.length ? p.specsAr : p.specs) : p.specs;
+const cName = c => isAr() ? c.nameAr || c.name : c.name;
+const stLabel = s => T[lang].st[s] || s;
+
+/* ---------- Catalogue : base Supabase, sinon données de démonstration ---------- */
+D.products.forEach(p => { const a = AR.products[p.id]; if (a) Object.assign(p, { nameAr: a[0], descAr: a[1], specsAr: a[2] }); });
+D.categories.forEach(c => { c.nameAr = AR.categories[c.id]; });
+async function loadCatalog() {
+  if (!db) return;
+  try {
+    const [c, s, p] = await atlasTimeout(Promise.all([
+      db.from('categories').select('*').order('sort'),
+      db.from('shops').select('id,name,gouvernorat,rating').eq('status', 'approved'),
+      db.from('products').select('*').eq('active', true).order('id')
+    ]));
+    if (c.error || s.error || p.error) throw c.error || s.error || p.error;
+    D.categories = c.data.map(x => ({ id: x.id, name: x.name_fr, nameAr: x.name_ar, icon: x.icon, hue: x.hue }));
+    D.sellers = Object.fromEntries(s.data.map(x => [x.id, { name: x.name, city: x.gouvernorat, rating: +x.rating }]));
+    D.products = p.data.filter(x => D.sellers[x.shop_id]).map(x => ({
+      id: x.id, cat: x.category_id, name: x.name_fr, nameAr: x.name_ar, desc: x.desc_fr, descAr: x.desc_ar, specs: x.specs_fr, specsAr: x.specs_ar,
+      price: +x.price, old: x.old_price ? +x.old_price : null, rating: +x.rating, reviews: x.reviews, seller: x.shop_id, stock: x.stock, hue: x.hue, image: x.image_url
+    }));
+    online = true;
+  } catch (e) { online = false; console.warn('Atlas : mode démonstration', e); }
+  loaded = true;
+}
 const gName = g => isAr() ? (AR.gouvernorats[g] || g) : g;
 const dt = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' ' + t('cur');
 
@@ -131,14 +174,16 @@ const ICONS = {
   olive: '<path d="M10 54C24 40 38 28 54 10"/><ellipse cx="22" cy="34" rx="5" ry="8" transform="rotate(-40 22 34)"/><ellipse cx="38" cy="22" rx="5" ry="8" transform="rotate(-40 38 22)"/><ellipse cx="40" cy="40" rx="4" ry="7" transform="rotate(50 40 40)"/>',
   vase: '<path d="M24 6h16M26 6c0 6-12 10-12 24 0 14 8 26 18 26s18-12 18-26C50 16 38 12 38 6"/><path d="M17 30h30"/>',
   ball: '<circle cx="32" cy="32" r="24"/><path d="m32 20 10 7-4 12H26l-4-12zM32 8v12M42 27l13-4M38 39l8 11M26 39l-8 11M22 27 9 23"/>',
-  book: '<path d="M32 14C26 9 16 8 8 10v40c8-2 18-1 24 4 6-5 16-6 24-4V10c-8-2-18-1-24 4zM32 14v40"/>'
+  book: '<path d="M32 14C26 9 16 8 8 10v40c8-2 18-1 24 4 6-5 16-6 24-4V10c-8-2-18-1-24 4zM32 14v40"/>',
+  box: '<path d="M8 20 32 8l24 12v26L32 58 8 46z"/><path d="M8 20l24 12 24-12M32 32v26"/>'
 };
 const pic = p => {
   const c = catOf(p.cat);
   const off = p.old ? `<span class="off" dir="ltr">-${Math.round((1 - p.price / p.old) * 100)} %</span>` : '';
-  return `<div class="pic" style="--h:${p.hue ?? c.hue}">${off}<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[c.icon]}</svg></div>`;
+  if (p.image) return `<div class="pic photo">${off}<img src="${esc(p.image)}" alt="" loading="lazy"></div>`;
+  return `<div class="pic" style="--h:${p.hue ?? c?.hue ?? 210}">${off}<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[c?.icon] || ICONS.box}</svg></div>`;
 };
-const stars = (r, n) => `<div class="stars" aria-label="${t('outOf5', r)}">${'★'.repeat(Math.round(r))}${'☆'.repeat(5 - Math.round(r))}<span>${r.toFixed(1)} (${n})</span></div>`;
+const stars = (r, n) => !n ? `<div class="stars"><span>${t('newProduct')}</span></div>` : `<div class="stars" aria-label="${t('outOf5', r)}">${'★'.repeat(Math.round(r))}${'☆'.repeat(5 - Math.round(r))}<span>${r.toFixed(1)} (${n})</span></div>`;
 const priceHtml = p => `<div class="price">${dt(p.price)}${p.old ? `<span class="old">${dt(p.old)}</span>` : ''}</div>`;
 const card = p => `<article class="card">
   <a href="#p-${p.id}">${pic(p)}<div class="body"><h3>${esc(pName(p))}</h3>${stars(p.rating, p.reviews)}${priceHtml(p)}<div class="ship">${p.price >= D.delivery.freeFrom ? t('freeShip') : t('shipFee', dt(D.delivery.fee))}</div></div></a>
@@ -172,7 +217,7 @@ function home() {
     ${hero()}</div></section>
   <section class="perks"><div class="wrap">${perks}</div></section>
   <section class="sec wrap"><div class="head"><h2>${t('byCat')}</h2></div>
-    <div class="tiles">${D.categories.map(c => `<a class="tile" href="#c-${c.id}"><div class="pic" style="--h:${c.hue}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[c.icon]}</svg></div>${esc(cName(c))}</a>`).join('')}</div></section>
+    <div class="tiles">${D.categories.map(c => `<a class="tile" href="#c-${c.id}"><div class="pic" style="--h:${c.hue}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[c.icon] || ICONS.box}</svg></div>${esc(cName(c))}</a>`).join('')}</div></section>
   <section class="sec wrap"><div class="head"><h2>${t('bestPromos')}</h2><a href="#promos">${t('seeAll')}</a></div>
     <div class="grid">${promos().slice(0, 8).map(card).join('')}</div></section>
   <section class="sec wrap"><div class="head"><h2>${t('best')}</h2></div>
@@ -205,8 +250,8 @@ function search() {
   const words = norm(query.q).split(/\s+/).filter(Boolean);
   const items = D.products.filter(p => {
     if (query.cat && p.cat !== query.cat) return false;
-    const s = D.sellers[p.seller], c = catOf(p.cat), a = AR.products[p.id];
-    const hay = norm([p.name, p.desc, c.name, s.name, s.city, a[0], a[1], AR.categories[c.id], gName(s.city), AR.gouvernorats[s.city] || ''].join(' '));
+    const s = D.sellers[p.seller] || {}, c = catOf(p.cat) || {};
+    const hay = norm([p.name, p.desc, p.nameAr, p.descAr, c.name, c.nameAr, s.name, s.city, AR.gouvernorats[s.city] || ''].join(' '));
     return words.every(w => hay.includes(w));
   });
   return listing(query.q ? t('results', esc(query.q)) : t('allProducts'), items);
@@ -216,7 +261,7 @@ const delay = g => !g ? '' : D.grandTunis.includes(g) ? t('tomorrow') : t('later
 const gouvOptions = sel => D.gouvernorats.map(x => `<option value="${x}" ${x === sel ? 'selected' : ''}>${gName(x)}</option>`).join('');
 function product(id) {
   const p = byId(id); if (!p) return notFound();
-  const c = catOf(p.cat), s = D.sellers[p.seller], g = store.get('gouv', '');
+  const c = catOf(p.cat) || { id: p.cat, name: '' }, s = D.sellers[p.seller] || { name: '', city: '', rating: 0 }, g = store.get('gouv', '');
   const similar = D.products.filter(x => x.cat === p.cat && x.id !== p.id).slice(0, 4);
   return `<div class="wrap">${crumb(`<a href="#c-${c.id}">${esc(cName(c))}</a>`)}
   <div class="pdp">
@@ -263,7 +308,7 @@ function cartView() {
 
 function checkout() {
   if (!cart.length) { location.hash = 'panier'; return ''; }
-  const g = store.get('gouv', ''), me = store.get('client', {});
+  const g = store.get('gouv', ''), me = { name: profile?.full_name, phone: profile?.phone, ...store.get('client', {}) };
   return `<div class="wrap cart"><section class="panel"><h1>${t('shipPay')}</h1>
     <form class="checkout" id="coForm" novalidate>
       <label>${t('fullName')}<input id="coName" autocomplete="name" required value="${esc(me.name || '')}"></label>
@@ -285,28 +330,75 @@ function thanks() {
   if (!o) return notFound();
   return `<div class="wrap"><div class="sec panel done"><div class="ok"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></div>
     <h1>${t('thanks', esc(o.name.split(' ')[0]))}</h1><p>${t('thanksP', `<span dir="ltr">${esc(o.ref)}</span>`, dt(o.total), delay(o.gouv), esc(o.city), esc(gName(o.gouv)))}</p>
-    <p class="seller">${t('demoOrder')}</p>
+    ${o.demo ? `<p class="seller">${t('demoOrder')}</p>` : ''}
     <div class="cta" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn red" href="#commandes">${t('seeOrders')}</a><a class="btn ghost" href="#accueil">${t('keepShop')}</a></div></div></div>`;
 }
 
 function orders() {
-  const list = store.get('orders', []);
-  return `<div class="wrap"><div class="sec"><h1>${t('myOrders')}</h1><div class="panel orders">${list.length ? list.map(o => `<div class="o"><div><b dir="ltr">${esc(o.ref)}</b> · ${esc(o.date)}<div class="seller">${o.items.map(i => { const p = byId(i.id); return `${i.qty} × ${esc(p ? pName(p) : t('product'))}`; }).join(isAr() ? '، ' : ', ')}</div></div><div><span class="tag">${t('preparing')}</span> <b>${dt(o.total)}</b></div></div>`).join('') : `<p>${t('noOrders')}</p><a class="btn red" href="#accueil">${t('startShop')}</a>`}</div></div></div>`;
+  setTimeout(fillOrders);
+  return `<div class="wrap"><div class="sec"><h1>${t('myOrders')}</h1><div class="panel orders" id="ordersBox"><p>${t('loadingOrders')}</p></div></div></div>`;
+}
+const orderRow = o => `<div class="o"><div><b dir="ltr">${esc(o.ref)}</b> · ${esc(o.date)}<div class="seller">${o.items.map(i => { const p = byId(i.id); return `${i.qty} × ${esc(p ? pName(p) : i.name || t('product'))}`; }).join(isAr() ? '، ' : ', ')}</div></div><div><span class="tag st-${esc(o.status)}">${esc(stLabel(o.status))}</span> <b>${dt(o.total)}</b></div></div>`;
+async function fillOrders() {
+  const box = $('#ordersBox'); if (!box) return;
+  const local = store.get('orders', []);
+  let list = local.map(o => ({ ...o, status: o.status || 'new' }));
+  if (online) {
+    try {
+      const byRef = new Map(list.map(o => [o.ref, o]));
+      if (session) {
+        const { data, error } = await db.from('orders').select('ref,status,total,created_at,order_items(product_id,name,qty)').eq('customer_id', session.user.id).order('created_at', { ascending: false });
+        if (error) throw error;
+        data.forEach(o => byRef.set(o.ref, { ref: o.ref, status: o.status, total: +o.total, date: new Date(o.created_at).toLocaleDateString('fr-FR'), items: o.order_items.map(i => ({ id: i.product_id, name: i.name, qty: i.qty })) }));
+      }
+      await Promise.all(list.filter(o => !o.demo && o.phone).map(async o => {
+        const { data } = await db.rpc('track_order', { p_ref: o.ref, p_phone: o.phone });
+        if (data) byRef.set(o.ref, { ...byRef.get(o.ref), status: data.status, total: +data.total });
+      }));
+      list = [...byRef.values()];
+    } catch (e) { console.warn(e); }
+  }
+  if (!$('#ordersBox')) return;
+  box.innerHTML = list.length ? list.map(orderRow).join('') : `<p>${t('noOrders')}</p><a class="btn red" href="#accueil">${t('startShop')}</a>`;
+}
+
+/* ---------- Compte client ---------- */
+let authMode = 'login', authMsg = '';
+function account() {
+  if (!online) return `<div class="wrap"><div class="sec empty"><h1>${t('account')}</h1><p>${t('offline')}</p></div></div>`;
+  if (session) {
+    const role = profile?.role || 'client';
+    return `<div class="wrap"><div class="sec"><div class="panel acc"><h1>${t('hello', esc(profile?.full_name || session.user.email))}</h1>
+      <p class="seller">${esc(session.user.email)} · ${T[lang].roleLabel[role]}</p>
+      <div class="cta" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+        <a class="btn red" href="#commandes">${t('myOrders')}</a>
+        <a class="btn" href="vendeur/">${t('sellerSpace')}</a>
+        ${role === 'admin' ? `<a class="btn" href="admin/">${t('adminSpace')}</a>` : ''}
+        <button class="btn ghost" data-logout="1">${t('logout')}</button></div></div></div></div>`;
+  }
+  const su = authMode === 'signup';
+  return `<div class="wrap"><div class="sec"><div class="panel acc"><h1>${su ? t('signup') : t('login')}</h1><p class="seller">${t('accountWhy')}</p>
+    <form class="sellform" id="authForm" novalidate>
+      ${su ? `<label>${t('fullName')}<input id="auName" autocomplete="name" required></label>
+      <label>${t('phone')}<input id="auPhone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel"></label>` : ''}
+      <label>${t('email')}<input id="auEmail" type="email" dir="ltr" autocomplete="email" required></label>
+      <label>${t('password')}<input id="auPass" type="password" dir="ltr" autocomplete="${su ? 'new-password' : 'current-password'}" placeholder="${t('pwHint')}" required></label>
+      <p class="err full" id="auErr">${esc(authMsg)}</p>
+      <button class="btn red full" type="submit">${su ? t('signup') : t('login')}</button>
+    </form>
+    <p>${su ? t('haveAccount') : t('noAccount')} <button class="linkbtn" data-auth-mode="${su ? 'login' : 'signup'}">${su ? t('login') : t('signup')}</button></p></div></div></div>`;
+}
+async function loadProfile() {
+  profile = null;
+  if (session) { const { data } = await db.from('profiles').select('*').eq('id', session.user.id).maybeSingle(); profile = data; }
+  const a = $('#accLink'); if (a) a.textContent = session ? (profile?.full_name?.split(' ')[0] || t('account')) : t('login');
 }
 
 function sell() {
-  return `<section class="sellhero"><div class="wrap"><h1>${t('sellT')}</h1><p>${t('sellP')}</p></div></section>
+  return `<section class="sellhero"><div class="wrap"><h1>${t('sellT')}</h1><p>${t('sellP')}</p>
+    <div class="cta" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><a class="btn" href="vendeur/">${t('openSeller')}</a></div></div></section>
   <div class="wrap"><div class="steps">${T[lang].steps.map(([b, s]) => `<div><b>${b}</b>${s}</div>`).join('')}</div>
-  <section class="panel" style="margin-bottom:32px"><h2>${t('sellForm')}</h2>
-    <form class="sellform" id="sellForm" novalidate>
-      <label>${t('shopName')}<input id="sName" required></label>
-      <label>${t('phone')}<input id="sPhone" type="tel" dir="ltr" inputmode="tel" required></label>
-      <label>${t('gouv')}<select id="sGouv" required><option value="">${t('choose')}</option>${gouvOptions('')}</select></label>
-      <label>${t('mainCat')}<select id="sCat">${D.categories.map(c => `<option value="${c.id}">${esc(cName(c))}</option>`).join('')}</select></label>
-      <label class="full">${t('about')}<textarea id="sAbout"></textarea></label>
-      <p class="err full" id="sErr"></p>
-      <button class="btn red full" type="submit">${t('send')}</button>
-    </form></section></div>`;
+  <p class="panel" style="margin-bottom:32px">${t('sellCta')} <a href="vendeur/">${t('openSeller')}</a></p></div>`;
 }
 
 function help() {
@@ -328,6 +420,7 @@ function chrome() {
   document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
   $('#searchInput').placeholder = t('searchPh');
   $('#langBtn').lang = isAr() ? 'fr' : 'ar';
+  $('#accLink').textContent = session ? (profile?.full_name?.split(' ')[0] || t('account')) : t('login');
   $('#catNav').innerHTML = D.categories.map(c => `<a href="#c-${c.id}">${esc(cName(c))}</a>`).join('');
   const sc = $('#searchCat'), v = sc.value;
   sc.innerHTML = `<option value="">${t('all')}</option>` + D.categories.map(c => `<option value="${c.id}">${esc(cName(c))}</option>`).join('');
@@ -342,9 +435,9 @@ function render() {
   if (h === 'accueil') html = home();
   else if (h.startsWith('c-')) { const c = catOf(h.slice(2)); html = c ? listing(esc(cName(c)), D.products.filter(p => p.cat === c.id), crumb(esc(cName(c)))) : notFound(); }
   else if (h.startsWith('p-')) html = product(h.slice(2));
-  else html = ({ recherche: search, promos: () => listing(t('promos'), promos()), panier: cartView, commande: checkout, merci: thanks, commandes: orders, vendre: sell, aide: help }[h] || notFound)();
+  else html = ({ recherche: search, promos: () => listing(t('promos'), promos()), panier: cartView, commande: checkout, merci: thanks, commandes: orders, vendre: sell, aide: help, compte: account }[h] || notFound)();
   if (!html) return;
-  view.innerHTML = html;
+  view.innerHTML = (db && loaded && !online ? `<p class="banner">${t('demoBanner')}</p>` : '') + html;
   document.querySelectorAll('#catNav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
   if (current !== h) { window.scrollTo(0, 0); current = h; }
 }
@@ -364,6 +457,8 @@ $('#searchForm').addEventListener('submit', e => {
 view.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.authMode) { authMode = d.authMode; authMsg = ''; rerender(); return; }
+  if (d.logout) { db.auth.signOut(); return; }
   if (d.add) addToCart(d.add);
   if (d.addQty) addToCart(d.addQty, +$('#qty').value);
   if (d.buy) { addToCart(d.buy, +$('#qty').value); location.hash = 'commande'; }
@@ -385,25 +480,48 @@ view.addEventListener('change', e => {
 });
 
 const phoneOk = v => /^(\+?216)?[2-9]\d{7}$/.test(v.replace(/[\s.-]/g, ''));
-view.addEventListener('submit', e => {
+view.addEventListener('submit', async e => {
   e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]');
   if (e.target.id === 'coForm') {
     const v = id => $('#' + id).value.trim();
     const c = { name: v('coName'), phone: v('coPhone'), gouv: v('coGouv'), city: v('coCity'), addr: v('coAddr') };
     const err = !c.name ? t('errName') : !phoneOk(c.phone) ? t('errPhone') : !c.gouv ? t('errGouv') : !c.city ? t('errCity') : !c.addr ? t('errAddr') : '';
     $('#coErr').textContent = err; if (err) return;
     const now = new Date();
-    const o = { ...c, ref: 'AT-' + now.getFullYear() + '-' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'), date: now.toLocaleDateString('fr-FR'), items: cart.map(l => ({ ...l })), total: totals().total };
+    const o = { ...c, date: now.toLocaleDateString('fr-FR'), items: cart.map(l => ({ ...l })), total: totals().total, status: 'new' };
+    if (online) {
+      btn.disabled = true; btn.textContent = t('sending');
+      try {
+        const { data, error } = await atlasTimeout(db.rpc('place_order', { p_items: cart.map(l => ({ id: l.id, qty: l.qty })), p_name: c.name, p_phone: c.phone, p_gouv: c.gouv, p_city: c.city, p_address: c.addr }), 15000);
+        if (error) throw error;
+        o.ref = data.ref; o.total = +data.total;
+      } catch (er) { $('#coErr').textContent = atlasError(er, lang); btn.disabled = false; btn.textContent = t('confirm', dt(totals().total)); loadCatalog(); return; }
+    } else {
+      o.ref = 'AT-' + now.getFullYear() + '-' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); o.demo = true;
+    }
     store.set('orders', [o, ...store.get('orders', [])]);
     store.set('client', { name: c.name, phone: c.phone, city: c.city, addr: c.addr }); store.set('gouv', c.gouv);
     cart = []; saveCart(); location.hash = 'merci';
+    if (online) loadCatalog();
   }
-  if (e.target.id === 'sellForm') {
-    const ok = $('#sName').value.trim() && phoneOk($('#sPhone').value) && $('#sGouv').value;
-    $('#sErr').textContent = ok ? '' : t('sellErr');
-    if (!ok) return;
-    store.set('sellerRequest', { name: $('#sName').value.trim(), gouv: $('#sGouv').value, cat: $('#sCat').value });
-    e.target.outerHTML = `<p class="free">${t('sellOk')}</p>`;
+  if (e.target.id === 'authForm') {
+    const v = id => ($('#' + id)?.value || '').trim();
+    const email = v('auEmail'), password = $('#auPass').value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) { $('#auErr').textContent = t('email') + ' ?'; return; }
+    if (password.length < 6) { $('#auErr').textContent = t('pwHint'); return; }
+    btn.disabled = true;
+    try {
+      if (authMode === 'signup') {
+        if (!v('auName')) { $('#auErr').textContent = t('errName'); btn.disabled = false; return; }
+        const { data, error } = await db.auth.signUp({ email, password, options: { data: { full_name: v('auName'), phone: v('auPhone') }, emailRedirectTo: location.href.split('#')[0] + '#compte' } });
+        if (error) throw error;
+        if (!data.session) { authMode = 'login'; authMsg = t('checkEmail'); rerender(); }
+      } else {
+        const { error } = await db.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+    } catch (er) { $('#auErr').textContent = atlasError(er, lang); btn.disabled = false; }
   }
 });
 
@@ -411,4 +529,17 @@ addEventListener('hashchange', render);
 chrome();
 saveCart();
 render();
+(async () => {
+  if (!db) return;
+  await loadCatalog();
+  if (online) {
+    cart = cart.filter(l => byId(l.id)); saveCart();
+    const { data } = await db.auth.getSession(); session = data.session; await loadProfile();
+    db.auth.onAuthStateChange(async (_ev, s) => {
+      const changed = (s?.user?.id || null) !== (session?.user?.id || null);
+      session = s; if (changed) { await loadProfile(); if (['compte', 'commandes', 'commande'].includes(location.hash.slice(1))) rerender(); }
+    });
+  }
+  chrome(); rerender();
+})();
 }

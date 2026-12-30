@@ -56,7 +56,7 @@ function overview() {
       <div class="kpi"><span>Comptes</span><b>${users.length}</b></div>
     </div>
     <section class="panel" style="margin-bottom:20px"><h2>Ventes des 14 derniers jours</h2>
-      <div class="days">${perDay.map(x => `<div title="${x.d.toLocaleDateString('fr-FR')} : ${dt(x.v)}"><i style="height:${Math.max(2, x.v / maxDay * 100)}%"></i><span>${x.d.getDate()}</span></div>`).join('')}</div></section>
+      <div class="days">${perDay.map(x => `<div title="${x.d.toLocaleDateString('fr-FR')} : ${dt(x.v)}"><i class="${x.v ? '' : 'zero'}" style="height:${Math.max(2, x.v / maxDay * 100)}%"></i><span>${x.d.getDate()}</span></div>`).join('')}</div></section>
     <div class="cols2">
       <section class="panel"><h2>Commandes par statut</h2>${bars(byStatus)}</section>
       <section class="panel"><h2>Ventes par gouvernorat</h2>${bars(byGouv)}</section>

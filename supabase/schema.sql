@@ -279,3 +279,13 @@ create policy "photos : le vendeur remplace les siennes" on storage.objects for 
   using (bucket_id = 'products' and ((storage.foldername(name))[1] = my_shop_id()::text or is_admin()));
 create policy "photos : le vendeur supprime les siennes" on storage.objects for delete to authenticated
   using (bucket_id = 'products' and ((storage.foldername(name))[1] = my_shop_id()::text or is_admin()));
+create policy "photos : le vendeur voit les siennes" on storage.objects for select to authenticated
+  using (bucket_id = 'products' and ((storage.foldername(name))[1] = my_shop_id()::text or is_admin()));
+
+-- Fonctions internes : jamais appelables depuis l'API.
+revoke execute on function handle_new_user() from public, anon, authenticated;
+revoke execute on function sync_order_status() from public, anon, authenticated;
+revoke execute on function sync_seller_role() from public, anon, authenticated;
+revoke execute on function admin_set_role(uuid, text) from public, anon;
+revoke execute on function admin_set_shop_status(uuid, text) from public, anon;
+revoke execute on function admin_users() from public, anon;

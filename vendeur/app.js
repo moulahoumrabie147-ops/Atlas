@@ -165,6 +165,9 @@ async function refresh() {
   render();
 }
 
+// Supprime une ancienne photo du stockage (sans bloquer en cas d'échec).
+const removePhoto = url => { const k = url?.split('/public/products/')[1]; if (k) db.storage.from('products').remove([decodeURIComponent(k)]).catch(() => {}); };
+
 /* ---------- Événements ---------- */
 view.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || busy) return;
@@ -179,8 +182,10 @@ view.addEventListener('click', async e => {
   }
   if (d.del) {
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirmer la suppression'; return; }
+    const p = products.find(x => x.id === +d.del);
     const { error } = await db.from('products').delete().eq('id', +d.del);
     if (error) return toast(err(error));
+    removePhoto(p?.image_url);
     products = products.filter(x => x.id !== +d.del); toast('Produit supprimé.'); render();
   }
 });
@@ -244,9 +249,11 @@ view.addEventListener('submit', async e => {
         if (up.error) throw up.error;
         v.image_url = db.storage.from('products').getPublicUrl(path).data.publicUrl;
       }
+      const before = id && v.image_url ? products.find(x => x.id === +id)?.image_url : null;
       const q = id ? db.from('products').update(v).eq('id', +id).select().single() : db.from('products').insert({ ...v, shop_id: shop.id }).select().single();
       const { data, error } = await q;
       if (error) throw error;
+      removePhoto(before);
       products = id ? products.map(x => x.id === data.id ? data : x) : [data, ...products];
       toast(id ? 'Produit enregistré.' : 'Produit ajouté à la boutique.');
       location.hash = 'produits';

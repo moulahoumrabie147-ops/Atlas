@@ -30,12 +30,30 @@ Marketplace multi-vendeurs pour la Tunisie, comme Amazon, en français et en ara
 - Commandes : recherche, filtre par statut, changement de statut
 - Produits : retrait et suppression ; utilisateurs : changement de rôle
 
+**Applications téléphone**
+- Android et iPhone (dossiers `android/` et `ios/`, faits avec [Capacitor](https://capacitorjs.com)), au logo du drapeau tunisien
+- Le site s'installe aussi directement depuis le navigateur (« Ajouter à l'écran d'accueil ») et s'ouvre sans réseau
+- Suppression du compte dans l'application, page [Confidentialité et conditions](confidentialite.html) en français et en arabe
+- Guide pas à pas pour Google Play et l'App Store : [STORES.md](STORES.md) (comptes, signature, fiches, textes, captures dans `store/`)
+
 ## Architecture
 
 - Site statique (HTML, CSS, JavaScript sans build), donc hébergeable gratuitement sur GitHub Pages.
 - Base de données, comptes et photos : [Supabase](https://supabase.com) (projet `atlas`). Le schéma complet est dans `supabase/schema.sql` et les données de démonstration dans `supabase/seed.sql`.
 - La sécurité repose sur les règles d'accès de la base (RLS) : un client ne voit que ses commandes, un vendeur que ses produits et les articles qui le concernent, et seul l'administrateur valide les boutiques. La clé dans `js/config.js` est une clé publique prévue pour être dans le navigateur.
 - Si le serveur est injoignable, la boutique bascule sur le catalogue de démonstration (`js/data.js`) et l'indique par un bandeau.
+
+## Construire les applications
+
+```bash
+npm ci
+```
+
+```bash
+npm run sync
+```
+
+`npm run sync` copie le site dans `www/` puis dans les projets Android et iPhone. GitHub Actions construit l'APK Android de test à chaque envoi (onglet Actions → Android) et vérifie que l'application iPhone se compile.
 
 ## Lancer en local
 
@@ -47,6 +65,7 @@ Puis ouvrir http://localhost:8000, http://localhost:8000/vendeur/ et http://loca
 
 ## Mise en ligne
 
+0. Remplir le contact du service client dans `js/config.js`.
 1. Fusionner la branche dans `main`, puis Settings → Pages → branche `main`, dossier `/ (root)`.
 2. Dans Supabase → Authentication → URL Configuration, mettre l'adresse du site (par exemple `https://<compte>.github.io/Atlas/`) comme Site URL et dans les Redirect URLs.
 3. Dans Supabase → Authentication → Sign In / Providers → Email : désactiver « Confirm email » pour que les comptes marchent tout de suite, ou configurer un serveur d'e-mails (SMTP) pour envoyer les confirmations.

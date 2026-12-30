@@ -431,6 +431,8 @@ function chrome() {
   root.lang = lang; root.dir = isAr() ? 'rtl' : 'ltr';
   document.title = t('title');
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  // Hors mode démonstration, le pied de page affiche seulement le copyright.
+  const note = document.querySelector('.foot .note'); if (note && online) note.textContent = isAr() ? '© 2026 أطلس.' : '© 2026 Atlas.';
   document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
   $('#searchInput').placeholder = t('searchPh');
   $('#langBtn').lang = isAr() ? 'fr' : 'ar';

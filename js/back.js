@@ -38,7 +38,7 @@ window.Back = (() => {
     try {
       if (mode === 'signup') {
         if (!v('auName')) { $('#auErr').textContent = 'Indiquez votre nom.'; btn.disabled = false; return; }
-        const { data, error } = await db.auth.signUp({ email, password, options: { data: { full_name: v('auName'), phone: v('auPhone') }, emailRedirectTo: location.href.split('#')[0] } });
+        const { data, error } = await atlasSignUp(email, password, { full_name: v('auName'), phone: v('auPhone') }, location.href.split('#')[0]);
         if (error) throw error;
         if (!data.session) { mode = 'login'; msg = 'Compte créé. Ouvrez le lien reçu par e-mail pour le confirmer, puis connectez-vous.'; onDone(); }
       } else {

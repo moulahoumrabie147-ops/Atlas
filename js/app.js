@@ -536,7 +536,7 @@ view.addEventListener('submit', async e => {
     try {
       if (authMode === 'signup') {
         if (!v('auName')) { $('#auErr').textContent = t('errName'); btn.disabled = false; return; }
-        const { data, error } = await db.auth.signUp({ email, password, options: { data: { full_name: v('auName'), phone: v('auPhone') }, emailRedirectTo: location.href.split('#')[0] + '#compte' } });
+        const { data, error } = await atlasSignUp(email, password, { full_name: v('auName'), phone: v('auPhone') }, location.href.split('#')[0] + '#compte');
         if (error) throw error;
         if (!data.session) { authMode = 'login'; authMsg = t('checkEmail'); rerender(); }
       } else {

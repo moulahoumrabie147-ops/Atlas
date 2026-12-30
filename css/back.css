@@ -75,3 +75,8 @@ form.pform [dir=rtl]{font-family:Cairo,Inter,sans-serif}
 .days div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:4px;text-align:center;font-size:12px;color:var(--mute)}
 .days i{display:block;background:var(--red);border-radius:6px 6px 2px 2px;min-height:2px}
 .days i.zero{background:var(--line)}
+.top .logo svg{flex-shrink:0}
+.top .logo span{white-space:nowrap}
+@media(max-width:700px){.top .bar .logo{flex:0 1 auto}.top .bar a.shop{padding:8px 6px;font-size:13px}.top .bar .out{padding:0 10px}.top .logo{font-size:22px}.top .logo small{font-size:14px!important}}
+@media(max-width:380px){.top .bar a.shop{display:none}}
+[hidden]{display:none!important}

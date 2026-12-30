@@ -4,7 +4,7 @@ Tout le code est prêt : applications Android (`android/`) et iPhone (`ios/`) fa
 
 ## 0. Avant tout
 
-1. **Mettre le site en ligne** : fusionner la pull request, puis GitHub → Settings → Pages → branche `main`, dossier `/ (root)`. Adresse : `https://moulahoumrabie147-ops.github.io/Atlas/`.
+1. **Mettre le site en ligne** : fusionner la pull request, puis GitHub → Settings → Pages → branche `main`, dossier `/ (root)`. Adresse : `https://atlas-tunisie.netlify.app/`.
 2. **Remplir le contact du service client** dans `js/config.js` (`contact: { email: '...', phone: '...' }`). Les deux stores exigent un contact visible.
 3. **Supabase → Authentication** :
    - URL Configuration : mettre l'adresse du site comme *Site URL* et l'ajouter aux *Redirect URLs*.
@@ -13,9 +13,9 @@ Tout le code est prêt : applications Android (`android/`) et iPhone (`ios/`) fa
 5. **Identifiant de l'application** : `tn.atlas.marketplace`. On ne peut plus le changer après le premier envoi. Pour en choisir un autre, le remplacer dans `capacitor.config.json`, `android/app/build.gradle` (namespace et applicationId) et dans le projet Xcode.
 
 Liens à donner aux stores :
-- Politique de confidentialité : `https://moulahoumrabie147-ops.github.io/Atlas/confidentialite.html`
+- Politique de confidentialité : `https://atlas-tunisie.netlify.app/confidentialite.html`
 - Suppression du compte : même page, section 6 (dans l'application : Mon compte → Supprimer mon compte).
-- Site / assistance : `https://moulahoumrabie147-ops.github.io/Atlas/#aide`
+- Site / assistance : `https://atlas-tunisie.netlify.app/#aide`
 
 ## 1. Google Play (Android)
 

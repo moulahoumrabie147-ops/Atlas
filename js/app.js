@@ -56,6 +56,8 @@ const T = {
     shipRet: 'Livraison et retours', contact: 'Nous contacter', demo: 'Version de démonstration : les produits, vendeurs et avis sont des exemples. © 2026 Atlas.',
     title: 'Atlas, la marketplace tunisienne', sep: '›', cur: 'DT',
     account: 'Mon compte', login: 'Se connecter', signup: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', pwHint: '6 caractères minimum',
+    privacy: 'Confidentialité et conditions', delAcc: 'Supprimer mon compte', delAccSure: 'Confirmer la suppression définitive', delAccDone: 'Votre compte a été supprimé.',
+    delAccInfo: 'La suppression efface votre compte et vos informations personnelles. Vos commandes en cours restent livrées normalement.',
     logout: 'Se déconnecter', hello: n => `Bonjour ${n}`, sellerSpace: 'Mon espace vendeur', adminSpace: 'Administration', noAccount: 'Pas encore de compte ?', haveAccount: 'Déjà un compte ?',
     checkEmail: 'Compte créé. Ouvrez le lien reçu par e-mail pour le confirmer, puis connectez-vous.', loggedIn: 'Vous êtes connecté.',
     accountWhy: 'Un compte garde vos adresses et toutes vos commandes, sur tous vos appareils. Vous pouvez aussi commander sans compte.',
@@ -105,6 +107,8 @@ const T = {
     shipRet: 'التوصيل والإرجاع', contact: 'اتصل بنا', demo: 'نسخة تجريبية: المنتوجات والبائعون والتقييمات أمثلة فقط. © 2026 أطلس.',
     title: 'أطلس، السوق الإلكترونية التونسية', sep: '‹', cur: 'د.ت',
     account: 'حسابي', login: 'تسجيل الدخول', signup: 'إنشاء حساب', email: 'البريد الإلكتروني', password: 'كلمة السر', pwHint: '6 أحرف على الأقل',
+    privacy: 'الخصوصية والشروط', delAcc: 'حذف حسابي', delAccSure: 'تأكيد الحذف النهائي', delAccDone: 'تم حذف حسابك.',
+    delAccInfo: 'يمحو الحذف حسابك ومعطياتك الشخصية. يتم توصيل طلباتك الجارية بصفة عادية.',
     logout: 'تسجيل الخروج', hello: n => `مرحبا ${n}`, sellerSpace: 'فضاء البائع', adminSpace: 'الإدارة', noAccount: 'ليس لديك حساب؟', haveAccount: 'لديك حساب؟',
     checkEmail: 'تم إنشاء الحساب. افتح الرابط الذي وصلك في البريد الإلكتروني لتأكيده، ثم سجّل الدخول.', loggedIn: 'أنت متصل.',
     accountWhy: 'يحفظ الحساب عناوينك وكل طلباتك على كل أجهزتك. يمكنك أيضا الطلب دون حساب.',
@@ -374,7 +378,9 @@ function account() {
         <a class="btn red" href="#commandes">${t('myOrders')}</a>
         <a class="btn" href="vendeur/">${t('sellerSpace')}</a>
         ${role === 'admin' ? `<a class="btn" href="admin/">${t('adminSpace')}</a>` : ''}
-        <button class="btn ghost" data-logout="1">${t('logout')}</button></div></div></div></div>`;
+        <button class="btn ghost" data-logout="1">${t('logout')}</button></div>
+      <div class="danger-zone"><p class="seller">${t('delAccInfo')} <a href="confidentialite.html">${t('privacy')}</a></p>
+        <button class="btn ghost danger" data-delacc="1">${t('delAcc')}</button></div></div></div></div>`;
   }
   const su = authMode === 'signup';
   return `<div class="wrap"><div class="sec"><div class="panel acc"><h1>${su ? t('signup') : t('login')}</h1><p class="seller">${t('accountWhy')}</p>
@@ -386,7 +392,8 @@ function account() {
       <p class="err full" id="auErr">${esc(authMsg)}</p>
       <button class="btn red full" type="submit">${su ? t('signup') : t('login')}</button>
     </form>
-    <p>${su ? t('haveAccount') : t('noAccount')} <button class="linkbtn" data-auth-mode="${su ? 'login' : 'signup'}">${su ? t('login') : t('signup')}</button></p></div></div></div>`;
+    <p>${su ? t('haveAccount') : t('noAccount')} <button class="linkbtn" data-auth-mode="${su ? 'login' : 'signup'}">${su ? t('login') : t('signup')}</button></p>
+    <p class="seller"><a href="confidentialite.html">${t('privacy')}</a></p></div></div></div>`;
 }
 async function loadProfile() {
   profile = null;
@@ -401,11 +408,18 @@ function sell() {
   <p class="panel" style="margin-bottom:32px">${t('sellCta')} <a href="vendeur/">${t('openSeller')}</a></p></div>`;
 }
 
+function contactBlock() {
+  const c = window.ATLAS_CONFIG?.contact || {};
+  if (!c.email && !c.phone) return '';
+  return `<h2>${t('contact')}</h2><p dir="ltr" style="text-align:start">${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}${c.email && c.phone ? ' · ' : ''}${c.phone ? `<a href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a>` : ''}</p>`;
+}
 function help() {
   return `<div class="wrap"><div class="sec"><h1>${t('help')}</h1><div class="panel">
     <h2>${t('shipping')}</h2><p>${t('helpShip', D.delivery.fee, D.delivery.freeFrom)}</p>
     <h2>${t('payment')}</h2><p>${t('helpPay')}</p>
     <h2>${t('returns')}</h2><p>${t('helpRet')}</p>
+    ${contactBlock()}
+    <p><a href="confidentialite.html">${t('privacy')}</a></p>
   </div></div></div>`;
 }
 
@@ -459,6 +473,12 @@ view.addEventListener('click', e => {
   const d = b.dataset;
   if (d.authMode) { authMode = d.authMode; authMsg = ''; rerender(); return; }
   if (d.logout) { db.auth.signOut(); return; }
+  if (d.delacc) {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = t('delAccSure'); return; }
+    b.disabled = true;
+    atlasDeleteAccount().then(() => { toast(t('delAccDone')); location.hash = 'accueil'; }).catch(e => { b.disabled = false; toast(atlasError(e, lang)); });
+    return;
+  }
   if (d.add) addToCart(d.add);
   if (d.addQty) addToCart(d.addQty, +$('#qty').value);
   if (d.buy) { addToCart(d.buy, +$('#qty').value); location.hash = 'commande'; }

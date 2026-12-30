@@ -26,6 +26,7 @@ window.Back = (() => {
         <button class="btn red full" type="submit">${su ? 'Créer mon compte' : 'Se connecter'}</button>
       </form>
       <p>${su ? 'Déjà un compte ?' : 'Pas encore de compte ?'} <button class="linkbtn" data-auth-mode="${su ? 'login' : 'signup'}">${su ? 'Se connecter' : 'Créer un compte'}</button></p>
+      <p class="seller"><a href="../confidentialite.html">Confidentialité et conditions</a></p>
     </div></div></div>`;
   }
   async function authSubmit(form, onDone) {

@@ -196,3 +196,5 @@ textarea{resize:vertical;min-height:90px}
 .tag.st-preparing{background:light-dark(#fff5d6,#3a3010);color:light-dark(#8a5a00,#ffc533)}
 .tag.st-cancelled{background:light-dark(#fde8ea,#3f1418);color:var(--red)}
 .links .keep{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:44px;padding-block:0}
+.danger-zone{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.btn.ghost.danger{color:var(--red);border-color:var(--red)}

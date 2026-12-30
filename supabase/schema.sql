@@ -289,3 +289,21 @@ revoke execute on function sync_seller_role() from public, anon, authenticated;
 revoke execute on function admin_set_role(uuid, text) from public, anon;
 revoke execute on function admin_set_shop_status(uuid, text) from public, anon;
 revoke execute on function admin_users() from public, anon;
+
+-- Suppression du compte par l'utilisateur (exigée par l'App Store et Google Play).
+-- Les photos sont effacées par l'application via l'API Storage avant l'appel.
+create or replace function delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'NOT_AUTHENTICATED'; end if;
+  if exists (select 1 from profiles where id = uid and role = 'admin')
+     and (select count(*) from profiles where role = 'admin') = 1 then
+    raise exception 'LAST_ADMIN';
+  end if;
+  update products set active = false where shop_id in (select id from shops where owner_id = uid);
+  update shops set status = 'suspended' where owner_id = uid;
+  delete from auth.users where id = uid;
+end $$;
+revoke execute on function delete_my_account() from public, anon;
+grant execute on function delete_my_account() to authenticated;

@@ -131,8 +131,11 @@ function ordersView() {
       || '<div class="empty"><h2>Aucune commande</h2><p>Les commandes de vos produits apparaîtront ici.</p></div>'}</div>`;
 }
 
+const dangerZone = () => `<section class="panel danger-zone"><h2>Supprimer mon compte</h2>
+  <p>Votre compte et vos photos sont effacés, votre boutique est fermée et vos produits sont retirés de la vente. Les commandes déjà passées restent dans l'historique d'Atlas. <a href="../confidentialite.html">Confidentialité et conditions</a></p>
+  <button class="btn danger" data-delacc="1">Supprimer mon compte</button></section>`;
 function shopView() {
-  return `<div class="wrap sec"><h1>Ma boutique</h1><section class="panel">${shopForm(shop)}</section></div>`;
+  return `<div class="wrap sec"><h1>Ma boutique</h1><section class="panel">${shopForm(shop)}</section>${dangerZone()}</div>`;
 }
 
 function waiting() {
@@ -140,7 +143,7 @@ function waiting() {
   return `<div class="wrap sec"><h1>${esc(shop.name)}</h1>
     <div class="notice ${bad ? 'bad' : ''}"><h2>${bad ? 'Boutique suspendue' : 'Demande en cours de validation'}</h2>
     <p>${bad ? "Votre boutique est suspendue par l'équipe Atlas. Vos produits ne sont plus visibles. Contactez Atlas pour la réactiver." : "L'équipe Atlas vérifie votre boutique. Vous pourrez ajouter vos produits dès sa validation. Vous pouvez modifier votre demande en attendant."}</p></div>
-    <section class="panel"><h2>Votre demande</h2>${shopForm(shop)}</section></div>`;
+    <section class="panel"><h2>Votre demande</h2>${shopForm(shop)}</section>${dangerZone()}</div>`;
 }
 
 /* ---------- Rendu ---------- */
@@ -173,6 +176,12 @@ view.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || busy) return;
   const d = b.dataset;
   if (d.authMode) { setMode(d.authMode); render(); }
+  if (d.delacc) {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirmer la suppression définitive'; return; }
+    b.disabled = true;
+    try { await atlasDeleteAccount(); toast('Votre compte a été supprimé.'); location.hash = 'tableau'; }
+    catch (e) { b.disabled = false; toast(err(e)); }
+  }
   if (d.reload) { await loadOrders().catch(x => toast(err(x))); render(); }
   if (d.toggle) {
     const p = products.find(x => x.id === +d.toggle);

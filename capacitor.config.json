@@ -6,7 +6,7 @@
   "android": { "allowMixedContent": false },
   "ios": { "contentInset": "never", "scheme": "Atlas" },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 1200, "launchAutoHide": true, "backgroundColor": "#e70013", "showSpinner": false },
+    "SplashScreen": { "launchShowDuration": 1200, "launchAutoHide": true, "backgroundColor": "#ffffff", "showSpinner": false },
     "StatusBar": { "backgroundColor": "#e70013", "style": "DARK", "overlaysWebView": false }
   }
 }

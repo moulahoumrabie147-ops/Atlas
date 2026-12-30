@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atlas Vendeur</title>
 <meta name="claude:search" content="Espace vendeur d'Atlas, la marketplace tunisienne : le vendeur ouvre sa boutique, ajoute ses produits avec photos, prix en dinars et stock, puis suit et prépare ses commandes. Tableau de bord rouge et blanc avec chiffres de ventes.">
+<meta name="theme-color" content="#e70013">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/favicon.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
@@ -36,5 +42,6 @@
 <script src="../js/icons.js"></script>
 <script src="../js/back.js"></script>
 <script src="app.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('../sw.js').catch(() => {});</script>
 </body>
 </html>

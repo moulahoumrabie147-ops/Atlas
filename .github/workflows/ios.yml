@@ -1,0 +1,22 @@
+# Vérifie que l'application iPhone d'Atlas se compile (sans signature).
+# L'envoi sur l'App Store se fait ensuite depuis Xcode sur un Mac, ou avec un service comme Codemagic (voir STORES.md).
+name: iOS
+on:
+  push:
+    paths: ['ios/**', 'capacitor.config.json', 'package*.json', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build && npx cap sync ios
+      - name: Compilation pour le simulateur iPhone
+        working-directory: ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -n 30

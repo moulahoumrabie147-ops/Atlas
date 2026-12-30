@@ -1,0 +1,44 @@
+# Construit l'application Android d'Atlas.
+# - APK de test (à installer directement sur un téléphone Android) : toujours.
+# - AAB signé pour Google Play : si les secrets ATLAS_KEYSTORE_BASE64, ATLAS_KEYSTORE_PASSWORD,
+#   ATLAS_KEY_ALIAS et ATLAS_KEY_PASSWORD sont enregistrés dans Settings → Secrets → Actions.
+name: Android
+on:
+  push:
+    paths: ['android/**', 'index.html', 'confidentialite.html', 'css/**', 'js/**', 'icons/**', 'vendeur/**', 'admin/**', 'capacitor.config.json', 'package*.json', 'scripts/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ATLAS_VERSION_CODE: ${{ github.run_number }}
+      HAS_KEY: ${{ secrets.ATLAS_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run build && npx cap sync android
+      - name: APK de test
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: atlas-android-test-apk, path: android/app/build/outputs/apk/debug/app-debug.apk }
+      - name: AAB signé pour Google Play
+        if: ${{ env.HAS_KEY == 'true' }}
+        working-directory: android
+        env:
+          ATLAS_KEYSTORE_PASSWORD: ${{ secrets.ATLAS_KEYSTORE_PASSWORD }}
+          ATLAS_KEY_ALIAS: ${{ secrets.ATLAS_KEY_ALIAS }}
+          ATLAS_KEY_PASSWORD: ${{ secrets.ATLAS_KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.ATLAS_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/atlas.keystore"
+          ATLAS_KEYSTORE_PATH="$RUNNER_TEMP/atlas.keystore" ./gradlew --no-daemon bundleRelease
+      - uses: actions/upload-artifact@v4
+        if: ${{ env.HAS_KEY == 'true' }}
+        with: { name: atlas-google-play-aab, path: android/app/build/outputs/bundle/release/app-release.aab }

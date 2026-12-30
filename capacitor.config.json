@@ -1,0 +1,12 @@
+{
+  "appId": "tn.atlas.marketplace",
+  "appName": "Atlas",
+  "webDir": "www",
+  "backgroundColor": "#e70013",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never", "scheme": "Atlas" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "launchAutoHide": true, "backgroundColor": "#e70013", "showSpinner": false },
+    "StatusBar": { "backgroundColor": "#e70013", "style": "DARK", "overlaysWebView": false }
+  }
+}

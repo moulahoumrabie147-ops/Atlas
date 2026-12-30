@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atlas</title>
 <meta name="claude:search" content="Atlas est une boutique en ligne tunisienne en français et en arabe, une marketplace comme Amazon : on cherche des produits par catégorie, on les ajoute au panier et on commande avec paiement à la livraison partout en Tunisie. Interface rouge et blanche avec un bleu de Sidi Bou Saïd, prix en dinars, bouton pour passer en arabe de droite à gauche.">
 <meta name="description" content="Atlas, la marketplace tunisienne : électronique, maison, mode, terroir et artisanat livrés dans les 24 gouvernorats, paiement à la livraison.">
@@ -58,11 +58,12 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/vendor/supabase-2.119.2.js"></script>
+<script src="js/native.js"></script>
 <script src="js/config.js"></script>
 <script src="js/sb.js"></script>
 <script src="js/data.js"></script>
 <script src="js/data-ar.js"></script>
 <script src="js/app.js"></script>
-<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<script>if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

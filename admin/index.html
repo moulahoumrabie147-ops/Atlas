@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atlas Admin</title>
 <meta name="claude:search" content="Administration d'Atlas, la marketplace tunisienne : tableau de bord des ventes, validation des vendeurs, gestion des produits, des commandes et des comptes utilisateurs. Interface sombre et rouge avec chiffres clés et barres.">
 <meta name="robots" content="noindex">
@@ -37,12 +37,13 @@
 <main id="view" tabindex="-1"><p class="loading">Chargement de l'administration…</p></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="../js/vendor/supabase-2.119.2.js"></script>
+<script src="../js/native.js"></script>
 <script src="../js/config.js"></script>
 <script src="../js/sb.js"></script>
 <script src="../js/data.js"></script>
 <script src="../js/icons.js"></script>
 <script src="../js/back.js"></script>
 <script src="app.js"></script>
-<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('../sw.js').catch(() => {});</script>
+<script>if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) navigator.serviceWorker.register('../sw.js').catch(() => {});</script>
 </body>
 </html>

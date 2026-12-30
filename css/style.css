@@ -198,3 +198,6 @@ textarea{resize:vertical;min-height:90px}
 .links .keep{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:44px;padding-block:0}
 .danger-zone{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
 .btn.ghost.danger{color:var(--red);border-color:var(--red)}
+/* Encoche et barre d'état des téléphones (applications et écran d'accueil). */
+.top{padding-top:env(safe-area-inset-top)}
+.toast{bottom:calc(20px + env(safe-area-inset-bottom))}

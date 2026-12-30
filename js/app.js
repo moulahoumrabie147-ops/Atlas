@@ -1,23 +1,116 @@
 {
-const D = window.ATLAS;
+const D = window.ATLAS, AR = window.ATLAS_AR;
 const $ = s => document.querySelector(s);
 const view = $('#view');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const dt = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' DT';
 const byId = id => D.products.find(p => p.id === +id);
 const catOf = id => D.categories.find(c => c.id === id);
 
-/* ---------- Stockage local (panier, commandes, gouvernorat) ---------- */
+/* ---------- Stockage local (panier, commandes, gouvernorat, langue) ---------- */
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('atlas.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('atlas.' + k, JSON.stringify(v)); } catch {} }
 };
+
+/* ---------- Langues ---------- */
+let lang = store.get('lang', /^ar\b/i.test(navigator.language || '') ? 'ar' : 'fr');
+const T = {
+  fr: {
+    home: 'Accueil', all: 'Tout', searchPh: 'Rechercher un produit, une marque, une région…', searchBtn: 'Lancer la recherche', cat: 'Catégorie',
+    myOrders: 'Mes commandes', sell: 'Vendre sur Atlas', cart: 'Panier', switchTo: 'عربي', switchLabel: 'Afficher le site en arabe',
+    heroT: 'Tout le pays dans un seul panier', heroP: 'Électronique, maison, mode et produits du terroir, vendus par des boutiques de Tunis à Tataouine. Livré chez vous en 24 à 72 h, payé à la livraison.',
+    seePromos: 'Voir les promotions', heroAlt: 'Une porte bleue de Sidi Bou Saïd ouverte sur des colis Atlas',
+    perks: [['24 gouvernorats', 'Livraison partout en Tunisie'], ['Paiement à la livraison', 'Vous payez en recevant le colis'], ['Livraison offerte', n => `Dès ${n} DT d'achat`], ['Retour sous 7 jours', 'Simple et sans frais']],
+    byCat: 'Acheter par catégorie', bestPromos: 'Les meilleures promotions', seeAll: 'Tout voir', best: 'Les plus vendus', madeIn: 'Fait en Tunisie', terroirArt: 'Terroir et artisanat',
+    promos: 'Promotions', allProducts: 'Tous les produits', results: q => `Résultats pour « ${q} »`,
+    filters: 'Filtres', sortBy: 'Trier par', sorts: { pert: 'Pertinence', asc: 'Prix croissant', desc: 'Prix décroissant', note: 'Mieux notés' },
+    maxPrice: 'Prix maximum (DT)', noLimit: 'Sans limite', onPromo: 'En promotion', count: n => `${n} produit${n > 1 ? 's' : ''}`,
+    none: 'Aucun produit trouvé', noneP: 'Essayez un autre mot ou retirez des filtres.', backHome: "Retour à l'accueil",
+    addCart: 'Ajouter au panier', added: n => 'Ajouté au panier : ' + n, freeShip: 'Livraison gratuite', shipFee: f => 'Livraison ' + f,
+    outOf5: r => `${r} sur 5`, save: a => `Vous économisez ${a}`, specs: 'Caractéristiques', deliverTo: 'Livrer à', chooseGouv: 'Choisir le gouvernorat',
+    etaPick: 'Choisissez votre gouvernorat pour voir le délai', eta: (d, g) => `Livraison ${d} à ${g}`, tomorrow: 'demain', later: 'sous 48 à 72 h',
+    low: n => `Plus que ${n} en stock`, inStock: 'En stock', qty: 'Quantité', buyNow: 'Acheter maintenant',
+    soldBy: (s, c, r) => `Vendu par <b>${s}</b> (${c}), note vendeur ${r}/5. Paiement à la livraison, retour sous 7 jours.`, seller: s => 'Vendu par ' + s,
+    same: 'Dans la même catégorie', freeOk: 'La livraison est offerte pour cette commande.', freeLeft: a => `Plus que <b>${a}</b> pour la livraison gratuite.`,
+    summary: 'Récapitulatif', subtotal: 'Sous-total', shipping: 'Livraison', free: 'Gratuite', total: 'Total',
+    emptyCart: 'Votre panier est vide', emptyCartP: 'Parcourez les catégories et ajoutez vos coups de cœur.', startShop: 'Commencer mes achats',
+    minus: 'Retirer un', plus: 'Ajouter un', remove: 'Supprimer', checkout: 'Passer la commande',
+    shipPay: 'Livraison et paiement', fullName: 'Prénom et nom', phone: 'Téléphone', phonePh: 'ex. 22 123 456', gouv: 'Gouvernorat', choose: 'Choisir',
+    city: 'Ville / délégation', addr: 'Adresse', addrPh: 'Rue, numéro, immeuble, repère', payment: 'Paiement', cod: 'Paiement à la livraison (espèces)',
+    card: 'Carte bancaire ou e-dinar (bientôt disponible)', confirm: t => `Confirmer la commande (${t})`, editCart: 'Modifier le panier',
+    errName: 'Indiquez votre nom.', errPhone: 'Indiquez un numéro tunisien à 8 chiffres.', errGouv: 'Choisissez votre gouvernorat.', errCity: 'Indiquez votre ville.', errAddr: 'Indiquez votre adresse.',
+    thanks: n => `Merci, ${n} !`, thanksP: (r, t, d, c, g) => `Votre commande <b>${r}</b> de <b>${t}</b> est enregistrée.<br>Livraison ${d} à ${c}, ${g}. Vous paierez en espèces à la réception.`,
+    demoOrder: "Version de démonstration : aucune commande n'est réellement transmise à un vendeur.", seeOrders: 'Voir mes commandes', keepShop: 'Continuer mes achats',
+    noOrders: 'Aucune commande pour le moment.', preparing: 'En préparation', product: 'Produit',
+    sellT: 'Vendez partout en Tunisie', sellP: "Ouvrez votre boutique sur Atlas : nous apportons les clients, la livraison dans les 24 gouvernorats et l'encaissement à la livraison.",
+    steps: [['Inscrivez votre boutique', 'Matricule fiscal ou patente, RIB et quelques photos de vos produits.'], ['Publiez vos produits', 'Fixez vos prix en dinars et gérez votre stock depuis votre espace vendeur.'], ['Recevez vos paiements', 'Atlas collecte à la livraison et vous verse le montant, moins la commission.']],
+    sellForm: "Demande d'ouverture de boutique", shopName: 'Nom de la boutique', mainCat: 'Catégorie principale', about: 'Présentez vos produits', send: 'Envoyer ma demande',
+    sellErr: 'Remplissez le nom, un téléphone valide et le gouvernorat.', sellOk: "Demande enregistrée sur cet appareil. Dans cette version de démonstration, elle n'est pas encore envoyée à l'équipe Atlas.",
+    help: 'Aide', helpShip: (f, m) => `Grand Tunis (Tunis, Ariana, Ben Arous, La Manouba) : livraison le lendemain. Autres gouvernorats : 48 à 72 h. Frais : ${f} DT, offerts dès ${m} DT d'achat.`,
+    helpPay: 'Paiement en espèces à la livraison. Le paiement par carte bancaire et e-dinar arrive bientôt.', returns: 'Retours',
+    helpRet: "Vous disposez de 7 jours après réception pour retourner un produit non utilisé dans son emballage d'origine.",
+    notFound: 'Page introuvable', loading: "Chargement d'Atlas…",
+    footAbout: 'La marketplace tunisienne. Des vendeurs de tout le pays, une livraison dans les 24 gouvernorats et le paiement à la livraison.',
+    buy: 'Acheter', allCats: 'Toutes les catégories', track: 'Suivre mes commandes', openShop: 'Ouvrir une boutique', fees: 'Commissions et frais',
+    shipRet: 'Livraison et retours', contact: 'Nous contacter', demo: 'Version de démonstration : les produits, vendeurs et avis sont des exemples. © 2026 Atlas.',
+    title: 'Atlas, la marketplace tunisienne', sep: '›', cur: 'DT'
+  },
+  ar: {
+    home: 'الرئيسية', all: 'الكل', searchPh: 'ابحث عن منتوج، علامة تجارية، جهة…', searchBtn: 'ابحث', cat: 'الصنف',
+    myOrders: 'طلباتي', sell: 'بِع على أطلس', cart: 'السلة', switchTo: 'Français', switchLabel: 'Afficher le site en français',
+    heroT: 'كل البلاد في سلة واحدة', heroP: 'إلكترونيات، منزل، موضة ومنتوجات تونسية، تبيعها متاجر من تونس إلى تطاوين. تصلك في 24 إلى 72 ساعة وتدفع عند الاستلام.',
+    seePromos: 'شاهد التخفيضات', heroAlt: 'باب أزرق من سيدي بوسعيد مفتوح على طرود أطلس',
+    perks: [['24 ولاية', 'توصيل لكامل تراب الجمهورية'], ['الدفع عند الاستلام', 'تدفع عندما يصلك الطرد'], ['توصيل مجاني', n => `ابتداء من ${n} د.ت من المشتريات`], ['إرجاع خلال 7 أيام', 'بسهولة ودون مصاريف']],
+    byCat: 'تسوق حسب الصنف', bestPromos: 'أفضل التخفيضات', seeAll: 'عرض الكل', best: 'الأكثر مبيعا', madeIn: 'صنع في تونس', terroirArt: 'منتوجات وصناعات تقليدية',
+    promos: 'التخفيضات', allProducts: 'كل المنتوجات', results: q => `نتائج البحث عن «${q}»`,
+    filters: 'التصفية', sortBy: 'ترتيب حسب', sorts: { pert: 'الأنسب', asc: 'السعر تصاعديا', desc: 'السعر تنازليا', note: 'الأعلى تقييما' },
+    maxPrice: 'أقصى سعر (د.ت)', noLimit: 'بدون حد', onPromo: 'في التخفيض', count: n => n === 1 ? 'منتوج واحد' : n === 2 ? 'منتوجان' : n <= 10 ? `${n} منتوجات` : `${n} منتوجا`,
+    none: 'لا توجد منتوجات', noneP: 'جرّب كلمة أخرى أو أزل بعض عوامل التصفية.', backHome: 'العودة إلى الرئيسية',
+    addCart: 'أضف إلى السلة', added: n => 'أضيف إلى السلة: ' + n, freeShip: 'توصيل مجاني', shipFee: f => 'التوصيل ' + f,
+    outOf5: r => `${r} من 5`, save: a => `توفّر ${a}`, specs: 'المواصفات', deliverTo: 'التوصيل إلى', chooseGouv: 'اختر الولاية',
+    etaPick: 'اختر ولايتك لمعرفة مدة التوصيل', eta: (d, g) => `التوصيل ${d} إلى ${g}`, tomorrow: 'غدا', later: 'خلال 48 إلى 72 ساعة',
+    low: n => `بقي ${n} فقط في المخزون`, inStock: 'متوفر', qty: 'الكمية', buyNow: 'اشترِ الآن',
+    soldBy: (s, c, r) => `يبيعه <b>${s}</b> (${c})، تقييم البائع ${r}/5. الدفع عند الاستلام والإرجاع خلال 7 أيام.`, seller: s => 'يبيعه ' + s,
+    same: 'من نفس الصنف', freeOk: 'التوصيل مجاني لهذا الطلب.', freeLeft: a => `بقي <b>${a}</b> للحصول على توصيل مجاني.`,
+    summary: 'ملخص الطلب', subtotal: 'المجموع الفرعي', shipping: 'التوصيل', free: 'مجاني', total: 'المجموع',
+    emptyCart: 'سلتك فارغة', emptyCartP: 'تصفح الأصناف وأضف ما يعجبك.', startShop: 'ابدأ التسوق',
+    minus: 'أنقص واحدا', plus: 'أضف واحدا', remove: 'حذف', checkout: 'إتمام الطلب',
+    shipPay: 'التوصيل والدفع', fullName: 'الاسم واللقب', phone: 'الهاتف', phonePh: 'مثال: 22 123 456', gouv: 'الولاية', choose: 'اختر',
+    city: 'المدينة / المعتمدية', addr: 'العنوان', addrPh: 'النهج، الرقم، العمارة، علامة مميزة', payment: 'الدفع', cod: 'الدفع عند الاستلام (نقدا)',
+    card: 'بطاقة بنكية أو e-dinar (قريبا)', confirm: t => `تأكيد الطلب (${t})`, editCart: 'تعديل السلة',
+    errName: 'أدخل اسمك.', errPhone: 'أدخل رقما تونسيا من 8 أرقام.', errGouv: 'اختر ولايتك.', errCity: 'أدخل مدينتك.', errAddr: 'أدخل عنوانك.',
+    thanks: n => `شكرا يا ${n}!`, thanksP: (r, t, d, c, g) => `تم تسجيل طلبك <b>${r}</b> بقيمة <b>${t}</b>.<br>التوصيل ${d} إلى ${c}، ${g}. تدفع نقدا عند الاستلام.`,
+    demoOrder: 'نسخة تجريبية: لا يُرسل أي طلب فعليا إلى البائع.', seeOrders: 'عرض طلباتي', keepShop: 'مواصلة التسوق',
+    noOrders: 'لا توجد طلبات حاليا.', preparing: 'قيد التحضير', product: 'منتوج',
+    sellT: 'بِع في كامل تونس', sellP: 'افتح متجرك على أطلس: نوفر لك الحرفاء، والتوصيل إلى 24 ولاية، والاستخلاص عند التسليم.',
+    steps: [['سجّل متجرك', 'المعرف الجبائي أو الباتيندة، المعرف البنكي وبعض صور منتوجاتك.'], ['انشر منتوجاتك', 'حدد أسعارك بالدينار وتصرف في مخزونك من فضاء البائع.'], ['استلم أموالك', 'يستخلص أطلس المبلغ عند التسليم ويحوله إليك بعد طرح العمولة.']],
+    sellForm: 'طلب فتح متجر', shopName: 'اسم المتجر', mainCat: 'الصنف الرئيسي', about: 'عرّف بمنتوجاتك', send: 'أرسل طلبي',
+    sellErr: 'أدخل الاسم ورقم هاتف صحيحا والولاية.', sellOk: 'تم حفظ الطلب على هذا الجهاز. في هذه النسخة التجريبية لا يُرسل بعدُ إلى فريق أطلس.',
+    help: 'المساعدة', helpShip: (f, m) => `تونس الكبرى (تونس، أريانة، بن عروس، منوبة): التوصيل في اليوم الموالي. بقية الولايات: من 48 إلى 72 ساعة. المعلوم: ${f} د.ت، ومجاني ابتداء من ${m} د.ت من المشتريات.`,
+    helpPay: 'الدفع نقدا عند الاستلام. الدفع بالبطاقة البنكية و e-dinar قريبا.', returns: 'الإرجاع',
+    helpRet: 'لديك 7 أيام بعد الاستلام لإرجاع منتوج غير مستعمل في غلافه الأصلي.',
+    notFound: 'الصفحة غير موجودة', loading: 'جارٍ تحميل أطلس…',
+    footAbout: 'السوق الإلكترونية التونسية. بائعون من كل البلاد، توصيل إلى 24 ولاية والدفع عند الاستلام.',
+    buy: 'الشراء', allCats: 'كل الأصناف', track: 'تتبع طلباتي', openShop: 'افتح متجرا', fees: 'العمولات والمصاريف',
+    shipRet: 'التوصيل والإرجاع', contact: 'اتصل بنا', demo: 'نسخة تجريبية: المنتوجات والبائعون والتقييمات أمثلة فقط. © 2026 أطلس.',
+    title: 'أطلس، السوق الإلكترونية التونسية', sep: '‹', cur: 'د.ت'
+  }
+};
+const t = (k, ...a) => { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; };
+const isAr = () => lang === 'ar';
+const pName = p => isAr() ? AR.products[p.id][0] : p.name;
+const pDesc = p => isAr() ? AR.products[p.id][1] : p.desc;
+const pSpecs = p => isAr() ? AR.products[p.id][2] : p.specs;
+const cName = c => isAr() ? AR.categories[c.id] : c.name;
+const gName = g => isAr() ? (AR.gouvernorats[g] || g) : g;
+const dt = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' ' + t('cur');
+
 let cart = store.get('cart', []); // [{id, qty}]
 const saveCart = () => { store.set('cart', cart); $('#cartCount').textContent = cart.reduce((a, l) => a + l.qty, 0); };
 const addToCart = (id, qty = 1) => {
   const p = byId(id); const l = cart.find(l => l.id === p.id);
   if (l) l.qty = Math.min(l.qty + qty, p.stock); else cart.push({ id: p.id, qty: Math.min(qty, p.stock) });
-  saveCart(); toast('Ajouté au panier : ' + p.name);
+  saveCart(); toast(t('added', pName(p)));
 };
 const totals = () => {
   const sub = cart.reduce((a, l) => a + byId(l.id).price * l.qty, 0);
@@ -26,7 +119,7 @@ const totals = () => {
 };
 
 let tt;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); }
 
 /* ---------- Illustrations ---------- */
 const ICONS = {
@@ -40,18 +133,18 @@ const ICONS = {
   ball: '<circle cx="32" cy="32" r="24"/><path d="m32 20 10 7-4 12H26l-4-12zM32 8v12M42 27l13-4M38 39l8 11M26 39l-8 11M22 27 9 23"/>',
   book: '<path d="M32 14C26 9 16 8 8 10v40c8-2 18-1 24 4 6-5 16-6 24-4V10c-8-2-18-1-24 4zM32 14v40"/>'
 };
-const pic = (p, extra = '') => {
+const pic = p => {
   const c = catOf(p.cat);
-  const off = p.old ? `<span class="off">-${Math.round((1 - p.price / p.old) * 100)} %</span>` : '';
-  return `<div class="pic" style="--h:${p.hue ?? c.hue}" ${extra}>${off}<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[c.icon]}</svg></div>`;
+  const off = p.old ? `<span class="off" dir="ltr">-${Math.round((1 - p.price / p.old) * 100)} %</span>` : '';
+  return `<div class="pic" style="--h:${p.hue ?? c.hue}">${off}<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[c.icon]}</svg></div>`;
 };
-const stars = (r, n) => `<div class="stars" aria-label="${r} sur 5">${'★'.repeat(Math.round(r))}${'☆'.repeat(5 - Math.round(r))}<span>${r.toFixed(1)} (${n})</span></div>`;
+const stars = (r, n) => `<div class="stars" aria-label="${t('outOf5', r)}">${'★'.repeat(Math.round(r))}${'☆'.repeat(5 - Math.round(r))}<span>${r.toFixed(1)} (${n})</span></div>`;
 const priceHtml = p => `<div class="price">${dt(p.price)}${p.old ? `<span class="old">${dt(p.old)}</span>` : ''}</div>`;
 const card = p => `<article class="card">
-  <a href="#p-${p.id}">${pic(p)}<div class="body"><h3>${esc(p.name)}</h3>${stars(p.rating, p.reviews)}${priceHtml(p)}<div class="ship">${p.price >= D.delivery.freeFrom ? 'Livraison gratuite' : 'Livraison ' + dt(D.delivery.fee)}</div></div></a>
-  <button class="btn red add" data-add="${p.id}">Ajouter au panier</button></article>`;
+  <a href="#p-${p.id}">${pic(p)}<div class="body"><h3>${esc(pName(p))}</h3>${stars(p.rating, p.reviews)}${priceHtml(p)}<div class="ship">${p.price >= D.delivery.freeFrom ? t('freeShip') : t('shipFee', dt(D.delivery.fee))}</div></div></a>
+  <button class="btn red add" data-add="${p.id}">${t('addCart')}</button></article>`;
 
-const HERO = `<svg viewBox="0 0 420 320" role="img" aria-label="Une porte bleue de Sidi Bou Saïd ouverte sur des colis Atlas">
+const hero = () => `<svg viewBox="0 0 420 320" role="img" aria-label="${t('heroAlt')}">
   <circle cx="340" cy="70" r="44" fill="#ffc533"/>
   <path d="M70 320V140a110 110 0 0 1 220 0v180z" fill="#fff"/>
   <path d="M95 320V145a85 85 0 0 1 170 0v175z" fill="#0a4a70"/>
@@ -64,32 +157,28 @@ const HERO = `<svg viewBox="0 0 420 320" role="img" aria-label="Une porte bleue 
   <g transform="translate(300 170)"><rect width="70" height="52" rx="5" fill="#e8bd78"/><path d="M35 0v52" stroke="#a8742f" stroke-width="4"/></g>
   <path d="M20 320h390" stroke="#fff" stroke-width="4" opacity=".4"/>
 </svg>`;
+const crumb = (...parts) => `<p class="crumbs"><a href="#accueil">${t('home')}</a> ${parts.map(x => `${t('sep')} ${x}`).join(' ')}</p>`;
 
 /* ---------- Vues ---------- */
 const promos = () => D.products.filter(p => p.old).sort((a, b) => (1 - a.price / a.old) > (1 - b.price / b.old) ? -1 : 1);
 
 function home() {
   const best = [...D.products].sort((a, b) => b.reviews - a.reviews).slice(0, 8);
-  const terroir = D.products.filter(p => p.cat === 'terroir' || p.cat === 'artisanat').slice(0, 8);
+  const local = D.products.filter(p => p.cat === 'terroir' || p.cat === 'artisanat').slice(0, 8);
+  const perks = T[lang].perks.map(([b, s]) => `<div><b>${b}</b><span>${typeof s === 'function' ? s(D.delivery.freeFrom) : s}</span></div>`).join('');
   return `<section class="hero"><div class="wrap">
-    <div><h1>Tout le pays dans un seul panier</h1>
-      <p>Électronique, maison, mode et produits du terroir, vendus par des boutiques de Tunis à Tataouine. Livré chez vous en 24 à 72 h, payé à la livraison.</p>
-      <div class="cta"><a class="btn" href="#promos">Voir les promotions</a><a class="btn ghost" href="#vendre">Vendre sur Atlas</a></div></div>
-    ${HERO}</div></section>
-  <section class="perks"><div class="wrap">
-    <div><b>24 gouvernorats</b><span>Livraison partout en Tunisie</span></div>
-    <div><b>Paiement à la livraison</b><span>Vous payez en recevant le colis</span></div>
-    <div><b>Livraison offerte</b><span>Dès ${D.delivery.freeFrom} DT d'achat</span></div>
-    <div><b>Retour sous 7 jours</b><span>Simple et sans frais</span></div>
-  </div></section>
-  <section class="sec wrap"><div class="head"><h2>Acheter par catégorie</h2></div>
-    <div class="tiles">${D.categories.map(c => `<a class="tile" href="#c-${c.id}"><div class="pic" style="--h:${c.hue}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[c.icon]}</svg></div>${esc(c.name)}</a>`).join('')}</div></section>
-  <section class="sec wrap"><div class="head"><h2>Les meilleures promotions</h2><a href="#promos">Tout voir</a></div>
+    <div><h1>${t('heroT')}</h1><p>${t('heroP')}</p>
+      <div class="cta"><a class="btn" href="#promos">${t('seePromos')}</a><a class="btn ghost" href="#vendre">${t('sell')}</a></div></div>
+    ${hero()}</div></section>
+  <section class="perks"><div class="wrap">${perks}</div></section>
+  <section class="sec wrap"><div class="head"><h2>${t('byCat')}</h2></div>
+    <div class="tiles">${D.categories.map(c => `<a class="tile" href="#c-${c.id}"><div class="pic" style="--h:${c.hue}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[c.icon]}</svg></div>${esc(cName(c))}</a>`).join('')}</div></section>
+  <section class="sec wrap"><div class="head"><h2>${t('bestPromos')}</h2><a href="#promos">${t('seeAll')}</a></div>
     <div class="grid">${promos().slice(0, 8).map(card).join('')}</div></section>
-  <section class="sec wrap"><div class="head"><h2>Les plus vendus</h2></div>
+  <section class="sec wrap"><div class="head"><h2>${t('best')}</h2></div>
     <div class="grid">${best.map(card).join('')}</div></section>
-  <section class="sec wrap"><div class="head"><h2>Fait en Tunisie</h2><a href="#c-terroir">Terroir et artisanat</a></div>
-    <div class="grid">${terroir.map(card).join('')}</div></section>`;
+  <section class="sec wrap"><div class="head"><h2>${t('madeIn')}</h2><a href="#c-terroir">${t('terroirArt')}</a></div>
+    <div class="grid">${local.map(card).join('')}</div></section>`;
 }
 
 const filt = { sort: 'pert', max: '', promo: false };
@@ -97,138 +186,153 @@ function listing(title, items, crumbs = '') {
   let list = items.filter(p => (!filt.max || p.price <= +filt.max) && (!filt.promo || p.old));
   const s = { asc: (a, b) => a.price - b.price, desc: (a, b) => b.price - a.price, note: (a, b) => b.rating - a.rating, pert: () => 0 }[filt.sort];
   list = [...list].sort(s);
+  const sorts = T[lang].sorts;
   return `<div class="wrap">${crumbs}<div class="sec"><h1>${title}</h1>
     <div class="listing">
-      <aside class="filters" aria-label="Filtres">
-        <label>Trier par<select id="fSort">${[['pert', 'Pertinence'], ['asc', 'Prix croissant'], ['desc', 'Prix décroissant'], ['note', 'Mieux notés']].map(([v, t]) => `<option value="${v}" ${filt.sort === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label>Prix maximum (DT)<input id="fMax" type="number" min="0" inputmode="numeric" placeholder="Sans limite" value="${esc(filt.max)}"></label>
-        <label class="chk"><input id="fPromo" type="checkbox" ${filt.promo ? 'checked' : ''}> En promotion</label>
+      <aside class="filters" aria-label="${t('filters')}">
+        <label>${t('sortBy')}<select id="fSort">${Object.keys(sorts).map(v => `<option value="${v}" ${filt.sort === v ? 'selected' : ''}>${sorts[v]}</option>`).join('')}</select></label>
+        <label>${t('maxPrice')}<input id="fMax" type="number" min="0" inputmode="numeric" placeholder="${t('noLimit')}" value="${esc(filt.max)}"></label>
+        <label class="chk"><input id="fPromo" type="checkbox" ${filt.promo ? 'checked' : ''}> ${t('onPromo')}</label>
       </aside>
-      <div><p class="count">${list.length} produit${list.length > 1 ? 's' : ''}</p>
-      ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty"><h2>Aucun produit trouvé</h2><p>Essayez un autre mot ou retirez des filtres.</p><a class="btn red" href="#accueil">Retour à l'accueil</a></div>`}</div>
+      <div><p class="count">${t('count', list.length)}</p>
+      ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty"><h2>${t('none')}</h2><p>${t('noneP')}</p><a class="btn red" href="#accueil">${t('backHome')}</a></div>`}</div>
     </div></div></div>`;
 }
 
 let query = { q: '', cat: '' };
-const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
 function search() {
   const words = norm(query.q).split(/\s+/).filter(Boolean);
   const items = D.products.filter(p => {
     if (query.cat && p.cat !== query.cat) return false;
-    const hay = norm([p.name, p.desc, catOf(p.cat).name, D.sellers[p.seller].name, D.sellers[p.seller].city].join(' '));
+    const s = D.sellers[p.seller], c = catOf(p.cat), a = AR.products[p.id];
+    const hay = norm([p.name, p.desc, c.name, s.name, s.city, a[0], a[1], AR.categories[c.id], gName(s.city), AR.gouvernorats[s.city] || ''].join(' '));
     return words.every(w => hay.includes(w));
   });
-  return listing(query.q ? `Résultats pour « ${esc(query.q)} »` : 'Tous les produits', items);
+  return listing(query.q ? t('results', esc(query.q)) : t('allProducts'), items);
 }
 
-const delay = g => !g ? '' : D.grandTunis.includes(g) ? 'demain' : 'sous 48 à 72 h';
+const delay = g => !g ? '' : D.grandTunis.includes(g) ? t('tomorrow') : t('later');
+const gouvOptions = sel => D.gouvernorats.map(x => `<option value="${x}" ${x === sel ? 'selected' : ''}>${gName(x)}</option>`).join('');
 function product(id) {
   const p = byId(id); if (!p) return notFound();
   const c = catOf(p.cat), s = D.sellers[p.seller], g = store.get('gouv', '');
   const similar = D.products.filter(x => x.cat === p.cat && x.id !== p.id).slice(0, 4);
-  return `<div class="wrap"><p class="crumbs"><a href="#accueil">Accueil</a> › <a href="#c-${c.id}">${esc(c.name)}</a></p>
+  return `<div class="wrap">${crumb(`<a href="#c-${c.id}">${esc(cName(c))}</a>`)}
   <div class="pdp">
     ${pic(p)}
-    <div><h1>${esc(p.name)}</h1>${stars(p.rating, p.reviews)}
-      ${priceHtml(p)}${p.old ? `<p class="ship">Vous économisez ${dt(p.old - p.price)}</p>` : ''}
-      <p>${esc(p.desc)}</p><h3>Caractéristiques</h3><ul>${p.specs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+    <div><h1>${esc(pName(p))}</h1>${stars(p.rating, p.reviews)}
+      ${priceHtml(p)}${p.old ? `<p class="ship">${t('save', dt(p.old - p.price))}</p>` : ''}
+      <p>${esc(pDesc(p))}</p><h3>${t('specs')}</h3><ul>${pSpecs(p).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
     <div class="buybox">
       <div class="price">${dt(p.price)}</div>
-      <label>Livrer à <select id="gouv"><option value="">Choisir le gouvernorat</option>${D.gouvernorats.map(x => `<option ${x === g ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-      <p id="eta" class="ship">${g ? `Livraison ${delay(g)} à ${esc(g)}` : 'Choisissez votre gouvernorat pour voir le délai'}</p>
-      <p class="${p.stock < 10 ? 'low' : 'instock'}">${p.stock < 10 ? `Plus que ${p.stock} en stock` : 'En stock'}</p>
-      <label>Quantité <select id="qty">${Array.from({ length: Math.min(p.stock, 10) }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></label>
-      <button class="btn red" data-add-qty="${p.id}">Ajouter au panier</button>
-      <button class="btn" data-buy="${p.id}">Acheter maintenant</button>
-      <p class="seller">Vendu par <b>${esc(s.name)}</b> (${esc(s.city)}), note vendeur ${s.rating}/5. Paiement à la livraison, retour sous 7 jours.</p>
+      <label>${t('deliverTo')}<select id="gouv"><option value="">${t('chooseGouv')}</option>${gouvOptions(g)}</select></label>
+      <p id="eta" class="ship">${etaText(g)}</p>
+      <p class="${p.stock < 10 ? 'low' : 'instock'}">${p.stock < 10 ? t('low', p.stock) : t('inStock')}</p>
+      <label>${t('qty')}<select id="qty">${Array.from({ length: Math.min(p.stock, 10) }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></label>
+      <button class="btn red" data-add-qty="${p.id}">${t('addCart')}</button>
+      <button class="btn" data-buy="${p.id}">${t('buyNow')}</button>
+      <p class="seller">${t('soldBy', esc(s.name), esc(gName(s.city)), s.rating)}</p>
     </div>
   </div>
-  ${similar.length ? `<section class="sec"><div class="head"><h2>Dans la même catégorie</h2></div><div class="grid">${similar.map(card).join('')}</div></section>` : ''}</div>`;
+  ${similar.length ? `<section class="sec"><div class="head"><h2>${t('same')}</h2></div><div class="grid">${similar.map(card).join('')}</div></section>` : ''}</div>`;
 }
+const etaText = g => g ? t('eta', delay(g), gName(g)) : t('etaPick');
 
 function freeBox(sub) {
-  if (sub >= D.delivery.freeFrom) return `<div class="free">La livraison est offerte pour cette commande.</div>`;
-  return `<div class="free">Plus que <b>${dt(D.delivery.freeFrom - sub)}</b> pour la livraison gratuite.<div class="bar-free"><i style="width:${Math.min(100, sub / D.delivery.freeFrom * 100)}%"></i></div></div>`;
+  if (sub >= D.delivery.freeFrom) return `<div class="free">${t('freeOk')}</div>`;
+  return `<div class="free">${t('freeLeft', dt(D.delivery.freeFrom - sub))}<div class="bar-free"><i style="width:${Math.min(100, sub / D.delivery.freeFrom * 100)}%"></i></div></div>`;
 }
 function summary(btn) {
-  const t = totals();
-  return `<aside class="panel sum"><h2>Récapitulatif</h2>
-    <p><span>Sous-total</span><span>${dt(t.sub)}</span></p>
-    <p><span>Livraison</span><span>${t.ship ? dt(t.ship) : 'Gratuite'}</span></p>
-    <p class="tot"><span>Total</span><span>${dt(t.total)}</span></p>${freeBox(t.sub)}${btn}</aside>`;
+  const s = totals();
+  return `<aside class="panel sum"><h2>${t('summary')}</h2>
+    <p><span>${t('subtotal')}</span><span>${dt(s.sub)}</span></p>
+    <p><span>${t('shipping')}</span><span>${s.ship ? dt(s.ship) : t('free')}</span></p>
+    <p class="tot"><span>${t('total')}</span><span>${dt(s.total)}</span></p>${freeBox(s.sub)}${btn}</aside>`;
 }
 
 function cartView() {
-  if (!cart.length) return `<div class="wrap"><div class="sec"><div class="empty"><h1>Votre panier est vide</h1><p>Parcourez les catégories et ajoutez vos coups de cœur.</p><a class="btn red" href="#accueil">Commencer mes achats</a></div></div></div>`;
-  return `<div class="wrap cart"><section class="panel"><h1>Panier</h1>${cart.map(l => {
+  if (!cart.length) return `<div class="wrap"><div class="sec"><div class="empty"><h1>${t('emptyCart')}</h1><p>${t('emptyCartP')}</p><a class="btn red" href="#accueil">${t('startShop')}</a></div></div></div>`;
+  return `<div class="wrap cart"><section class="panel"><h1>${t('cart')}</h1>${cart.map(l => {
     const p = byId(l.id);
-    return `<div class="line">${pic(p)}<div><a href="#p-${p.id}">${esc(p.name)}</a><div class="seller">Vendu par ${esc(D.sellers[p.seller].name)}</div>
-      <div class="qty"><button data-dec="${p.id}" aria-label="Retirer un">−</button><output>${l.qty}</output><button data-inc="${p.id}" aria-label="Ajouter un">+</button><button class="rm" data-rm="${p.id}">Supprimer</button></div></div>
+    return `<div class="line">${pic(p)}<div><a href="#p-${p.id}">${esc(pName(p))}</a><div class="seller">${t('seller', esc(D.sellers[p.seller].name))}</div>
+      <div class="qty"><button data-dec="${p.id}" aria-label="${t('minus')}">−</button><output>${l.qty}</output><button data-inc="${p.id}" aria-label="${t('plus')}">+</button><button class="rm" data-rm="${p.id}">${t('remove')}</button></div></div>
       <b>${dt(p.price * l.qty)}</b></div>`;
-  }).join('')}</section>${summary('<a class="btn red" href="#commande">Passer la commande</a>')}</div>`;
+  }).join('')}</section>${summary(`<a class="btn red" href="#commande">${t('checkout')}</a>`)}</div>`;
 }
 
 function checkout() {
   if (!cart.length) { location.hash = 'panier'; return ''; }
   const g = store.get('gouv', ''), me = store.get('client', {});
-  return `<div class="wrap cart"><section class="panel"><h1>Livraison et paiement</h1>
+  return `<div class="wrap cart"><section class="panel"><h1>${t('shipPay')}</h1>
     <form class="checkout" id="coForm" novalidate>
-      <label>Prénom et nom<input id="coName" autocomplete="name" required value="${esc(me.name || '')}"></label>
-      <label>Téléphone<input id="coPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="ex. 22 123 456" required value="${esc(me.phone || '')}"></label>
-      <label>Gouvernorat<select id="coGouv" required><option value="">Choisir</option>${D.gouvernorats.map(x => `<option ${x === g ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-      <label>Ville / délégation<input id="coCity" autocomplete="address-level2" required value="${esc(me.city || '')}"></label>
-      <label class="full">Adresse<textarea id="coAddr" autocomplete="street-address" required placeholder="Rue, numéro, immeuble, repère">${esc(me.addr || '')}</textarea></label>
-      <fieldset class="full pay" style="border:0;padding:0;margin:0"><legend><b>Paiement</b></legend>
-        <label><input type="radio" name="pay" id="payCod" value="cod" checked> Paiement à la livraison (espèces)</label>
-        <label class="soon"><input type="radio" name="pay" id="payCard" value="card" disabled> Carte bancaire ou e-dinar (bientôt disponible)</label>
+      <label>${t('fullName')}<input id="coName" autocomplete="name" required value="${esc(me.name || '')}"></label>
+      <label>${t('phone')}<input id="coPhone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="${t('phonePh')}" required value="${esc(me.phone || '')}"></label>
+      <label>${t('gouv')}<select id="coGouv" required><option value="">${t('choose')}</option>${gouvOptions(g)}</select></label>
+      <label>${t('city')}<input id="coCity" autocomplete="address-level2" required value="${esc(me.city || '')}"></label>
+      <label class="full">${t('addr')}<textarea id="coAddr" autocomplete="street-address" required placeholder="${t('addrPh')}">${esc(me.addr || '')}</textarea></label>
+      <fieldset class="full pay" style="border:0;padding:0;margin:0"><legend><b>${t('payment')}</b></legend>
+        <label><input type="radio" name="pay" id="payCod" value="cod" checked> ${t('cod')}</label>
+        <label class="soon"><input type="radio" name="pay" id="payCard" value="card" disabled> ${t('card')}</label>
       </fieldset>
       <p class="err full" id="coErr"></p>
-      <button class="btn red full" type="submit">Confirmer la commande (${dt(totals().total)})</button>
-    </form></section>${summary('<a href="#panier">Modifier le panier</a>')}</div>`;
+      <button class="btn red full" type="submit">${t('confirm', dt(totals().total))}</button>
+    </form></section>${summary(`<a href="#panier">${t('editCart')}</a>`)}</div>`;
 }
 
 function thanks() {
   const o = store.get('orders', [])[0];
   if (!o) return notFound();
   return `<div class="wrap"><div class="sec panel done"><div class="ok"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></div>
-    <h1>Merci, ${esc(o.name.split(' ')[0])} !</h1><p>Votre commande <b>${esc(o.ref)}</b> de <b>${dt(o.total)}</b> est enregistrée.<br>Livraison ${delay(o.gouv)} à ${esc(o.city)}, ${esc(o.gouv)}. Vous paierez en espèces à la réception.</p>
-    <p class="seller">Version de démonstration : aucune commande n'est réellement transmise à un vendeur.</p>
-    <div class="cta" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn red" href="#commandes">Voir mes commandes</a><a class="btn ghost" href="#accueil">Continuer mes achats</a></div></div></div>`;
+    <h1>${t('thanks', esc(o.name.split(' ')[0]))}</h1><p>${t('thanksP', `<span dir="ltr">${esc(o.ref)}</span>`, dt(o.total), delay(o.gouv), esc(o.city), esc(gName(o.gouv)))}</p>
+    <p class="seller">${t('demoOrder')}</p>
+    <div class="cta" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn red" href="#commandes">${t('seeOrders')}</a><a class="btn ghost" href="#accueil">${t('keepShop')}</a></div></div></div>`;
 }
 
 function orders() {
   const list = store.get('orders', []);
-  return `<div class="wrap"><div class="sec"><h1>Mes commandes</h1><div class="panel orders">${list.length ? list.map(o => `<div class="o"><div><b>${esc(o.ref)}</b> · ${esc(o.date)}<div class="seller">${o.items.map(i => `${i.qty} × ${esc(byId(i.id)?.name || 'Produit')}`).join(', ')}</div></div><div><span class="tag">En préparation</span> <b>${dt(o.total)}</b></div></div>`).join('') : '<p>Aucune commande pour le moment.</p><a class="btn red" href="#accueil">Commencer mes achats</a>'}</div></div></div>`;
+  return `<div class="wrap"><div class="sec"><h1>${t('myOrders')}</h1><div class="panel orders">${list.length ? list.map(o => `<div class="o"><div><b dir="ltr">${esc(o.ref)}</b> · ${esc(o.date)}<div class="seller">${o.items.map(i => { const p = byId(i.id); return `${i.qty} × ${esc(p ? pName(p) : t('product'))}`; }).join(isAr() ? '، ' : ', ')}</div></div><div><span class="tag">${t('preparing')}</span> <b>${dt(o.total)}</b></div></div>`).join('') : `<p>${t('noOrders')}</p><a class="btn red" href="#accueil">${t('startShop')}</a>`}</div></div></div>`;
 }
 
 function sell() {
-  return `<section class="sellhero"><div class="wrap"><h1>Vendez partout en Tunisie</h1><p>Ouvrez votre boutique sur Atlas : nous apportons les clients, la livraison dans les 24 gouvernorats et l'encaissement à la livraison.</p></div></section>
-  <div class="wrap"><div class="steps">
-    <div><b>Inscrivez votre boutique</b>Matricule fiscal ou patente, RIB et quelques photos de vos produits.</div>
-    <div><b>Publiez vos produits</b>Fixez vos prix en dinars et gérez votre stock depuis votre espace vendeur.</div>
-    <div><b>Recevez vos paiements</b>Atlas collecte à la livraison et vous verse le montant, moins la commission.</div>
-  </div>
-  <section class="panel" style="margin-bottom:32px"><h2>Demande d'ouverture de boutique</h2>
+  return `<section class="sellhero"><div class="wrap"><h1>${t('sellT')}</h1><p>${t('sellP')}</p></div></section>
+  <div class="wrap"><div class="steps">${T[lang].steps.map(([b, s]) => `<div><b>${b}</b>${s}</div>`).join('')}</div>
+  <section class="panel" style="margin-bottom:32px"><h2>${t('sellForm')}</h2>
     <form class="sellform" id="sellForm" novalidate>
-      <label>Nom de la boutique<input id="sName" required></label>
-      <label>Téléphone<input id="sPhone" type="tel" inputmode="tel" required></label>
-      <label>Gouvernorat<select id="sGouv" required><option value="">Choisir</option>${D.gouvernorats.map(x => `<option>${x}</option>`).join('')}</select></label>
-      <label>Catégorie principale<select id="sCat">${D.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
-      <label class="full">Présentez vos produits<textarea id="sAbout"></textarea></label>
+      <label>${t('shopName')}<input id="sName" required></label>
+      <label>${t('phone')}<input id="sPhone" type="tel" dir="ltr" inputmode="tel" required></label>
+      <label>${t('gouv')}<select id="sGouv" required><option value="">${t('choose')}</option>${gouvOptions('')}</select></label>
+      <label>${t('mainCat')}<select id="sCat">${D.categories.map(c => `<option value="${c.id}">${esc(cName(c))}</option>`).join('')}</select></label>
+      <label class="full">${t('about')}<textarea id="sAbout"></textarea></label>
       <p class="err full" id="sErr"></p>
-      <button class="btn red full" type="submit">Envoyer ma demande</button>
+      <button class="btn red full" type="submit">${t('send')}</button>
     </form></section></div>`;
 }
 
 function help() {
-  return `<div class="wrap"><div class="sec"><h1>Aide</h1><div class="panel">
-    <h2>Livraison</h2><p>Grand Tunis (Tunis, Ariana, Ben Arous, La Manouba) : livraison le lendemain. Autres gouvernorats : 48 à 72 h. Frais : ${D.delivery.fee} DT, offerts dès ${D.delivery.freeFrom} DT d'achat.</p>
-    <h2>Paiement</h2><p>Paiement en espèces à la livraison. Le paiement par carte bancaire et e-dinar arrive bientôt.</p>
-    <h2>Retours</h2><p>Vous disposez de 7 jours après réception pour retourner un produit non utilisé dans son emballage d'origine.</p>
+  return `<div class="wrap"><div class="sec"><h1>${t('help')}</h1><div class="panel">
+    <h2>${t('shipping')}</h2><p>${t('helpShip', D.delivery.fee, D.delivery.freeFrom)}</p>
+    <h2>${t('payment')}</h2><p>${t('helpPay')}</p>
+    <h2>${t('returns')}</h2><p>${t('helpRet')}</p>
   </div></div></div>`;
 }
 
-const notFound = () => `<div class="wrap"><div class="sec empty"><h1>Page introuvable</h1><a class="btn red" href="#accueil">Retour à l'accueil</a></div></div>`;
+const notFound = () => `<div class="wrap"><div class="sec empty"><h1>${t('notFound')}</h1><a class="btn red" href="#accueil">${t('backHome')}</a></div></div>`;
+
+/* ---------- En-tête et pied de page traduits ---------- */
+function chrome() {
+  const root = document.documentElement;
+  root.lang = lang; root.dir = isAr() ? 'rtl' : 'ltr';
+  document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
+  $('#searchInput').placeholder = t('searchPh');
+  $('#langBtn').lang = isAr() ? 'fr' : 'ar';
+  $('#catNav').innerHTML = D.categories.map(c => `<a href="#c-${c.id}">${esc(cName(c))}</a>`).join('');
+  const sc = $('#searchCat'), v = sc.value;
+  sc.innerHTML = `<option value="">${t('all')}</option>` + D.categories.map(c => `<option value="${c.id}">${esc(cName(c))}</option>`).join('');
+  sc.value = v;
+}
 
 /* ---------- Routeur ---------- */
 let current = '';
@@ -236,9 +340,9 @@ function render() {
   const h = location.hash.slice(1) || 'accueil';
   let html;
   if (h === 'accueil') html = home();
-  else if (h.startsWith('c-')) { const c = catOf(h.slice(2)); html = c ? listing(esc(c.name), D.products.filter(p => p.cat === c.id), `<p class="crumbs"><a href="#accueil">Accueil</a> › ${esc(c.name)}</p>`) : notFound(); }
+  else if (h.startsWith('c-')) { const c = catOf(h.slice(2)); html = c ? listing(esc(cName(c)), D.products.filter(p => p.cat === c.id), crumb(esc(cName(c)))) : notFound(); }
   else if (h.startsWith('p-')) html = product(h.slice(2));
-  else html = ({ recherche: search, promos: () => listing('Promotions', promos()), panier: cartView, commande: checkout, merci: thanks, commandes: orders, vendre: sell, aide: help }[h] || notFound)();
+  else html = ({ recherche: search, promos: () => listing(t('promos'), promos()), panier: cartView, commande: checkout, merci: thanks, commandes: orders, vendre: sell, aide: help }[h] || notFound)();
   if (!html) return;
   view.innerHTML = html;
   document.querySelectorAll('#catNav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
@@ -247,8 +351,10 @@ function render() {
 const rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
 
 /* ---------- Événements ---------- */
-$('#catNav').innerHTML = D.categories.map(c => `<a href="#c-${c.id}">${esc(c.name)}</a>`).join('');
-$('#searchCat').innerHTML += D.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+$('#langBtn').addEventListener('click', () => {
+  lang = isAr() ? 'fr' : 'ar'; store.set('lang', lang);
+  chrome(); rerender();
+});
 $('#searchForm').addEventListener('submit', e => {
   e.preventDefault();
   query = { q: $('#searchInput').value.trim(), cat: $('#searchCat').value };
@@ -271,11 +377,11 @@ view.addEventListener('click', e => {
 });
 
 view.addEventListener('change', e => {
-  const t = e.target;
-  if (t.id === 'gouv') { store.set('gouv', t.value); $('#eta').textContent = t.value ? `Livraison ${delay(t.value)} à ${t.value}` : 'Choisissez votre gouvernorat pour voir le délai'; }
-  if (t.id === 'fSort') { filt.sort = t.value; rerender(); }
-  if (t.id === 'fPromo') { filt.promo = t.checked; rerender(); }
-  if (t.id === 'fMax') { filt.max = t.value; rerender(); }
+  const el = e.target;
+  if (el.id === 'gouv') { store.set('gouv', el.value); $('#eta').textContent = etaText(el.value); }
+  if (el.id === 'fSort') { filt.sort = el.value; rerender(); }
+  if (el.id === 'fPromo') { filt.promo = el.checked; rerender(); }
+  if (el.id === 'fMax') { filt.max = el.value; rerender(); }
 });
 
 const phoneOk = v => /^(\+?216)?[2-9]\d{7}$/.test(v.replace(/[\s.-]/g, ''));
@@ -284,7 +390,7 @@ view.addEventListener('submit', e => {
   if (e.target.id === 'coForm') {
     const v = id => $('#' + id).value.trim();
     const c = { name: v('coName'), phone: v('coPhone'), gouv: v('coGouv'), city: v('coCity'), addr: v('coAddr') };
-    const err = !c.name ? 'Indiquez votre nom.' : !phoneOk(c.phone) ? 'Indiquez un numéro tunisien à 8 chiffres.' : !c.gouv ? 'Choisissez votre gouvernorat.' : !c.city ? 'Indiquez votre ville.' : !c.addr ? 'Indiquez votre adresse.' : '';
+    const err = !c.name ? t('errName') : !phoneOk(c.phone) ? t('errPhone') : !c.gouv ? t('errGouv') : !c.city ? t('errCity') : !c.addr ? t('errAddr') : '';
     $('#coErr').textContent = err; if (err) return;
     const now = new Date();
     const o = { ...c, ref: 'AT-' + now.getFullYear() + '-' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'), date: now.toLocaleDateString('fr-FR'), items: cart.map(l => ({ ...l })), total: totals().total };
@@ -294,14 +400,15 @@ view.addEventListener('submit', e => {
   }
   if (e.target.id === 'sellForm') {
     const ok = $('#sName').value.trim() && phoneOk($('#sPhone').value) && $('#sGouv').value;
-    $('#sErr').textContent = ok ? '' : 'Remplissez le nom, un téléphone valide et le gouvernorat.';
+    $('#sErr').textContent = ok ? '' : t('sellErr');
     if (!ok) return;
     store.set('sellerRequest', { name: $('#sName').value.trim(), gouv: $('#sGouv').value, cat: $('#sCat').value });
-    e.target.outerHTML = '<p class="free">Demande enregistrée sur cet appareil. Dans cette version de démonstration, elle n\'est pas encore envoyée à l\'équipe Atlas.</p>';
+    e.target.outerHTML = `<p class="free">${t('sellOk')}</p>`;
   }
 });
 
 addEventListener('hashchange', render);
+chrome();
 saveCart();
 render();
 }

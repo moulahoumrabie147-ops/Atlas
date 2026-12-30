@@ -174,3 +174,13 @@ textarea{resize:vertical;min-height:90px}
 .toast:empty,.toast:not(.show){visibility:hidden}
 .buybox label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
 @media(max-width:480px){.card .price{font-size:17px}.card .old{display:block;margin:0}.card .add{font-size:14px;padding:0 8px;margin:0 8px 8px}.card .body{padding:10px}}
+
+/* Langue arabe et sens de lecture */
+.langbtn{border:2px solid rgb(255 255 255 / .7);background:transparent;color:#fff;border-radius:8px;min-height:44px;padding:0 12px;font-weight:700;cursor:pointer;font-family:Cairo,Inter,sans-serif}
+.langbtn:hover{background:var(--red-d)}
+:root[lang=ar] body,:root[lang=ar] h1,:root[lang=ar] h2,:root[lang=ar] h3,:root[lang=ar] .price,:root[lang=ar] .perks b,:root[lang=ar] .steps b,:root[lang=ar] .sum .tot,:root[lang=ar] .card h3,:root[lang=ar] .old{font-family:Cairo,Inter,sans-serif}
+:root[lang=ar] h1{line-height:1.3}:root[lang=ar] h2,:root[lang=ar] h3{line-height:1.35}
+:root[lang=ar] .card h3{line-height:1.5}
+.pic .off{left:auto;inset-inline-start:10px}
+[dir=rtl] .hero svg{transform:scaleX(-1)}
+.price,.old{unicode-bidi:plaintext}

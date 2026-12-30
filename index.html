@@ -4,52 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atlas</title>
-<meta name="claude:search" content="Atlas est une boutique en ligne tunisienne, une marketplace comme Amazon : on cherche des produits par catégorie, on les ajoute au panier et on commande avec paiement à la livraison partout en Tunisie. Interface rouge et blanche avec un bleu de Sidi Bou Saïd, prix en dinars.">
+<meta name="claude:search" content="Atlas est une boutique en ligne tunisienne en français et en arabe, une marketplace comme Amazon : on cherche des produits par catégorie, on les ajoute au panier et on commande avec paiement à la livraison partout en Tunisie. Interface rouge et blanche avec un bleu de Sidi Bou Saïd, prix en dinars, bouton pour passer en arabe de droite à gauche.">
 <meta name="description" content="Atlas, la marketplace tunisienne : électronique, maison, mode, terroir et artisanat livrés dans les 24 gouvernorats, paiement à la livraison.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <header class="top">
   <div class="bar">
-    <a class="logo" href="#accueil" aria-label="Atlas, accueil">
+    <a class="logo" href="#accueil" data-t-aria="home">
       <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 36 34H4z" fill="#fff"/><path d="M20 14l8 16H12z" fill="#e70013"/><circle cx="20" cy="25" r="3" fill="#fff"/></svg>
       <span>Atlas</span>
     </a>
     <form class="search" id="searchForm" role="search">
-      <select id="searchCat" aria-label="Catégorie"><option value="">Tout</option></select>
-      <input id="searchInput" type="search" placeholder="Rechercher un produit, une marque, une région…" aria-label="Rechercher">
-      <button type="submit" aria-label="Lancer la recherche"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+      <select id="searchCat" data-t-aria="cat"></select>
+      <input id="searchInput" type="search" data-t-aria="searchBtn">
+      <button type="submit" data-t-aria="searchBtn"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
     </form>
     <nav class="links">
-      <a href="#commandes">Mes commandes</a>
-      <a href="#vendre">Vendre sur Atlas</a>
-      <a class="cartlink" href="#panier" aria-label="Panier">
+      <a href="#commandes" data-t="myOrders">Mes commandes</a>
+      <a href="#vendre" data-t="sell">Vendre sur Atlas</a>
+      <button class="langbtn" id="langBtn" type="button" data-t="switchTo" data-t-aria="switchLabel">عربي</button>
+      <a class="cartlink" href="#panier" data-t-aria="cart">
         <svg viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>
-        <b id="cartCount">0</b><span>Panier</span>
+        <b id="cartCount">0</b><span data-t="cart">Panier</span>
       </a>
     </nav>
   </div>
   <div class="cats scroll" id="catNav"></div>
 </header>
 
-<main id="view" tabindex="-1"><p class="loading">Chargement d'Atlas…</p></main>
+<main id="view" tabindex="-1"><p class="loading" data-t="loading">Chargement d'Atlas…</p></main>
 
 <footer class="foot">
   <div class="cols">
-    <div><h3>Atlas</h3><p>La marketplace tunisienne. Des vendeurs de tout le pays, une livraison dans les 24 gouvernorats et le paiement à la livraison.</p></div>
-    <div><h3>Acheter</h3><a href="#accueil">Toutes les catégories</a><a href="#promos">Promotions</a><a href="#commandes">Suivre mes commandes</a></div>
-    <div><h3>Vendre</h3><a href="#vendre">Ouvrir une boutique</a><a href="#vendre">Commissions et frais</a></div>
-    <div><h3>Aide</h3><a href="#aide">Livraison et retours</a><a href="#aide">Paiement</a><a href="#aide">Nous contacter</a></div>
+    <div><h3>Atlas</h3><p data-t="footAbout"></p></div>
+    <div><h3 data-t="buy"></h3><a href="#accueil" data-t="allCats"></a><a href="#promos" data-t="promos"></a><a href="#commandes" data-t="track"></a></div>
+    <div><h3 data-t="sell"></h3><a href="#vendre" data-t="openShop"></a><a href="#vendre" data-t="fees"></a></div>
+    <div><h3 data-t="help"></h3><a href="#aide" data-t="shipRet"></a><a href="#aide" data-t="payment"></a><a href="#aide" data-t="contact"></a></div>
   </div>
-  <p class="note">Version de démonstration : les produits, vendeurs et avis sont des exemples. © 2026 Atlas.</p>
+  <p class="note" data-t="demo"></p>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/data.js"></script>
+<script src="js/data-ar.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
